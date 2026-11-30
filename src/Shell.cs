@@ -295,13 +295,38 @@ namespace StayBar
         // Brings a window to the front, even when Windows' focus rules say no.
         public static void Activate(IntPtr h)
         {
+            if (h == IntPtr.Zero || !Native.IsWindow(h)) return;
             if (Native.IsIconic(h)) Native.ShowWindow(h, Native.SW_RESTORE);
             ForceForeground(h);
         }
 
+        [DllImport("user32.dll")] static extern void SwitchToThisWindow(IntPtr h, bool altTab);
+        [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
+        const uint GA_ROOTOWNER = 3;
+        const byte NoKey = 0xE8;   // an unassigned key: tapping it opens no menu (Alt did, in some apps)
+
+        // Is h (or a dialog or popup of it) the window in front?
+        static bool IsFront(IntPtr h)
+        {
+            IntPtr fg = Native.GetForegroundWindow();
+            if (fg == h) return true;
+            return fg != IntPtr.Zero && GetAncestor(fg, GA_ROOTOWNER) == GetAncestor(h, GA_ROOTOWNER);
+        }
+
+        // Windows only lets the process that got the last input take the foreground, and the bar never
+        // activates itself, so a plain SetForegroundWindow sometimes does nothing (you had to Alt+Tab).
+        // Steps, each checked: ask; tap an unused key so the last input is ours and ask again; share input
+        // with the window in front; then do what Alt+Tab does. A short follow-up retries if it still lost.
         public static void ForceForeground(IntPtr h)
         {
-            if (Native.SetForegroundWindow(h)) return;
+            if (h == IntPtr.Zero || !Native.IsWindow(h)) return;
+            IntPtr before = Native.GetForegroundWindow();
+            if (Native.SetForegroundWindow(h) && IsFront(h)) return;
+
+            Native.keybd_event(NoKey, 0, 0, UIntPtr.Zero);
+            Native.keybd_event(NoKey, 0, Native.KEYEVENTF_KEYUP, UIntPtr.Zero);
+            if (Native.SetForegroundWindow(h) && IsFront(h)) return;
+
             IntPtr fg = Native.GetForegroundWindow();
             uint dummy;
             uint fgThread = fg == IntPtr.Zero ? 0 : Native.GetWindowThreadProcessId(fg, out dummy);
@@ -310,15 +335,33 @@ namespace StayBar
             try
             {
                 Native.BringWindowToTop(h);
-                if (!Native.SetForegroundWindow(h))
-                {
-                    // Classic trick: a tap of Alt lets us take the foreground.
-                    Native.keybd_event(Native.VK_MENU, 0, 0, UIntPtr.Zero);
-                    Native.keybd_event(Native.VK_MENU, 0, Native.KEYEVENTF_KEYUP, UIntPtr.Zero);
-                    Native.SetForegroundWindow(h);
-                }
+                Native.SetForegroundWindow(h);
             }
             finally { if (attached) Native.AttachThreadInput(me, fgThread, false); }
+            if (IsFront(h)) return;
+
+            try { SwitchToThisWindow(h, true); } catch { }
+            Settle(h, before);
+        }
+
+        // Activation lands in the other process a moment later. Check twice more, and try again only while
+        // nothing else came to the front in between (so a quick click elsewhere is never undone).
+        static void Settle(IntPtr h, IntPtr before)
+        {
+            var t = new System.Windows.Forms.Timer();
+            t.Interval = 90;
+            int tries = 0;
+            t.Tick += delegate
+            {
+                tries++;
+                IntPtr fg = Native.GetForegroundWindow();
+                bool movedOn = fg != before && fg != h && !IsFront(h) && fg != IntPtr.Zero && !IsOwn(fg);
+                if (IsFront(h) || movedOn || tries > 3 || !Native.IsWindow(h)) { t.Stop(); t.Dispose(); return; }
+                Native.keybd_event(NoKey, 0, 0, UIntPtr.Zero);
+                Native.keybd_event(NoKey, 0, Native.KEYEVENTF_KEYUP, UIntPtr.Zero);
+                if (!Native.SetForegroundWindow(h) || !IsFront(h)) try { SwitchToThisWindow(h, true); } catch { }
+            };
+            t.Start();
         }
 
         public static void Press(params byte[] keys)

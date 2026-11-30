@@ -343,6 +343,18 @@ namespace StayBar
         [DllImport("kernel32.dll")] public static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
         [DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX m);
 
+        // ---- round 3: power state, working set, capture exclusion, screen grabs ----
+        [StructLayout(LayoutKind.Sequential)]
+        public struct SYSTEM_POWER_STATUS { public byte ACLineStatus, BatteryFlag, BatteryLifePercent, SystemStatusFlag; public int BatteryLifeTime, BatteryFullLifeTime; }
+        [DllImport("kernel32.dll")] public static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS s);
+        [DllImport("psapi.dll")] public static extern bool EmptyWorkingSet(IntPtr process);
+        [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
+        [DllImport("user32.dll")] public static extern bool SetWindowDisplayAffinity(IntPtr h, uint affinity);
+        public const uint WDA_NONE = 0, WDA_EXCLUDEFROMCAPTURE = 0x11;
+        [DllImport("gdi32.dll")] public static extern bool StretchBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int sw, int sh, int rop);
+        [DllImport("gdi32.dll")] public static extern int SetStretchBltMode(IntPtr dc, int mode);
+        public const int SRCCOPY = 0x00CC0020, CAPTUREBLT = 0x40000000, HALFTONE = 4;
+
         public static void MakeDpiAware()
         {
             try { if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return; } catch { }
@@ -356,9 +368,11 @@ namespace StayBar
     // ------------------------------------------------------------------
     sealed class DibSurface : IDisposable
     {
-        IntPtr dib, mem, old;
+        IntPtr dib, mem, old, bits;
         public Bitmap Bitmap;
         public int Width, Height;
+        public IntPtr Hdc { get { return mem; } }    // GDI drawing into the surface (screen grabs)
+        public IntPtr Bits { get { return bits; } }  // top-down BGRA, Width * 4 bytes per row
 
         public DibSurface(int w, int h)
         {
@@ -368,7 +382,6 @@ namespace StayBar
             IntPtr screen = Native.GetDC(IntPtr.Zero);
             try
             {
-                IntPtr bits;
                 dib = Native.CreateDIBSection(screen, ref bi, 0, out bits, IntPtr.Zero, 0);
                 if (dib == IntPtr.Zero) throw new OutOfMemoryException("CreateDIBSection failed");
                 mem = Native.CreateCompatibleDC(screen);

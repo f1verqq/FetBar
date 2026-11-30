@@ -14,19 +14,19 @@ namespace StayBar
 
         static readonly string[][] Buttons =
         {
-            new[] { "spacer", "\uE8A0", "Add spacer" },
-            new[] { "sep", "\uE76F", "Add separator" },
+            new[] { "spacer", "\uE8A0", "Add a space" },
+            new[] { "sep", "\uE76F", "Add a thin line" },
             new[] { "undo", "\uE7A7", "Undo" },
-            new[] { "done", "\uE73E", "Done" },
+            new[] { "done", "\uE73E", "Done editing" },
         };
 
         public EditPanel(BarForm bar) : base(bar.UiScale, false)
         {
             this.bar = bar;
             KeyPreview = true;
-            fText = new Font("Segoe UI Semibold", 13f * Sc, GraphicsUnit.Pixel);
-            fSmall = new Font("Segoe UI", 11.5f * Sc, GraphicsUnit.Pixel);
-            fGlyph = new Font(Gfx.GlyphFamily(), 13f * Sc, GraphicsUnit.Pixel);
+            fText = new Font(Faces.TextSemi, Gfx.Px(13f * Sc), GraphicsUnit.Pixel);
+            fSmall = new Font(Faces.Text, Gfx.Px(12f * Sc), GraphicsUnit.Pixel);
+            fGlyph = new Font(Gfx.GlyphFamily(), Gfx.Px(13f * Sc), GraphicsUnit.Pixel);
             ClientSize = new Size(S(560), S(92));
             float bw = S(126), gap = S(8), x = S(16), y = S(14);
             foreach (string[] b in Buttons)
@@ -59,7 +59,7 @@ namespace StayBar
                 Gfx.Glyph(g, info[1], fGlyph, ink, new RectangleF(x0, r.Y, gw, r.Height));
                 Gfx.TextIn(g, info[2], fText, ink, new RectangleF(x0 + gw + S(4), r.Y, tw + S(4), r.Height), Gfx.Left);
             }
-            Gfx.TextIn(g, "Drag items between the left, center and right zones.  × removes one.  Drag a spacer's edge to resize it.",
+            Gfx.TextIn(g, "Drag things to move them, or drag them off the bar to remove them.  Drag the edge of a space to resize it.",
                 fSmall, Dim, new RectangleF(S(16), S(56), s.Width - S(32), S(24)), Gfx.Left);
         }
 

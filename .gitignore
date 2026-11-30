@@ -17,3 +17,6 @@ screenshots/0[2-8]-live-*.png
 # OS junk
 Thumbs.db
 desktop.ini
+
+# Reference screenshots of other apps (inspiration only)
+references/

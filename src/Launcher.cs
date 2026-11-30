@@ -39,14 +39,14 @@ namespace StayBar
         {
             this.bar = bar;
             KeyPreview = true;
-            fTitle = new Font("Segoe UI", 14f * Sc, GraphicsUnit.Pixel);
-            fSub = new Font("Segoe UI", 11f * Sc, GraphicsUnit.Pixel);
-            fHint = new Font("Segoe UI", 10.5f * Sc, GraphicsUnit.Pixel);
-            fGlyph = new Font(Gfx.GlyphFamily(), 16f * Sc, GraphicsUnit.Pixel);
-            fGlyphBig = new Font(Gfx.GlyphFamily(), 18f * Sc, GraphicsUnit.Pixel);
+            fTitle = new Font("Segoe UI", Gfx.Px(14f * Sc), GraphicsUnit.Pixel);
+            fSub = new Font("Segoe UI", Gfx.Px(11f * Sc), GraphicsUnit.Pixel);
+            fHint = new Font("Segoe UI", Gfx.Px(10.5f * Sc), GraphicsUnit.Pixel);
+            fGlyph = new Font(Gfx.GlyphFamily(), Gfx.Px(16f * Sc), GraphicsUnit.Pixel);
+            fGlyphBig = new Font(Gfx.GlyphFamily(), Gfx.Px(18f * Sc), GraphicsUnit.Pixel);
             box = new TextBox();
             box.BorderStyle = BorderStyle.None;
-            box.Font = new Font("Segoe UI", 19f * Sc, GraphicsUnit.Pixel);
+            box.Font = new Font("Segoe UI", Gfx.Px(19f * Sc), GraphicsUnit.Pixel);
             box.BackColor = FieldColor;
             box.ForeColor = P.Ink;
             box.TextChanged += delegate { Search(); };
@@ -57,7 +57,7 @@ namespace StayBar
             poll.Tick += delegate { if (AppIndex.Items.Count > 0 && items.Count <= 1) { Search(); } if (AppIndex.Items.Count > 0) poll.Stop(); };
         }
 
-        Color FieldColor { get { return P.Light ? Color.FromArgb(252, 252, 253) : Color.FromArgb(32, 32, 38); } }
+        Color FieldColor { get { return FlyoutField.Back(P); } }
         protected override Color Tint { get { return Color.FromArgb(P.Light ? 230 : 225, P.Tint.R, P.Tint.G, P.Tint.B); } }
 
         int W { get { return S(640); } }
@@ -117,7 +117,8 @@ namespace StayBar
                 });
             }
 
-            foreach (AppGroup g in bar.AllApps())
+            // (--selftest renders leave real window titles out: they can show anything you have open)
+            foreach (AppGroup g in Svc.Demo ? new List<AppGroup>() : bar.AllApps())
                 foreach (IntPtr w in g.Windows)
                 {
                     string title = Win.TitleOf(w);
@@ -293,7 +294,7 @@ namespace StayBar
         protected override void PaintContent(Graphics g, Size s)
         {
             var field = new RectangleF(S(10), S(10), s.Width - S(20), FieldH);
-            Theme.FillRound(g, field, S(12), FieldColor);
+            FlyoutField.Well(g, field, S(12), P);
             Theme.StrokeRound(g, field, S(12), Color.FromArgb(120, Accent), 1.3f);
             Gfx.Glyph(g, "\uE721", fGlyphBig, Accent, new RectangleF(field.X + S(8), field.Y, S(40), field.Height));
             if (box.TextLength == 0)

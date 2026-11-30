@@ -112,6 +112,10 @@ namespace StayBar
         List<Slot> slots = new List<Slot>();
         readonly Dictionary<string, Anim> anims = new Dictionary<string, Anim>();
         readonly Dictionary<string, float> hoverAnim = new Dictionary<string, float>();
+        readonly Dictionary<string, float> hoverVel = new Dictionary<string, float>();   // spring velocity per hover
+        long lastAnimTick;
+        string pressKey, pressShown;   // the slot under a held mouse button; the one still springing back
+        float press, pressVel;
         readonly Dictionary<string, DateTime> bounce = new Dictionary<string, DateTime>();
         readonly Dictionary<string, int> bounceWindows = new Dictionary<string, int>();
         readonly Dictionary<IntPtr, DateTime> attention = new Dictionary<IntPtr, DateTime>();
@@ -200,6 +204,9 @@ namespace StayBar
             {
                 if (s.Kind != SlotKind.Widget) continue;
                 int ms = s.W.RepaintMs;
+                // widgets that animate fully only while you look at them (weather scene, liquid battery...)
+                if (s.Key == hoverKey && s.W.HoverRepaintMs > 0) ms = ms > 0 ? Math.Min(ms, s.W.HoverRepaintMs) : s.W.HoverRepaintMs;
+                if (ms > 0 && Energy.Low) ms = Math.Max(ms, 250);   // Low energy: 4 fps at most
                 if (ms > 0 && (live == 0 || ms < live)) live = ms;
             }
             if (live > 0 && shown) { if (liveTimer.Interval != live) liveTimer.Interval = live; if (!liveTimer.Enabled) liveTimer.Start(); }
@@ -295,6 +302,9 @@ namespace StayBar
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
+            // --selftest: the Settings preview asks for this form's handle (to find its screen); a render-only
+            // bar must never become an AppBar, hook keys, start services or touch the real taskbar
+            if (selfTest) return;
             hwnd = Handle;
             try { int dpi = Native.GetDpiForWindow(hwnd); if (dpi > 0 && Math.Abs(dpi / 96f - U.Scale) > 0.01f) { U.Build(dpi / 96f); iconPx = IconRequestPx(); } } catch { }
             abCallback = Native.RegisterWindowMessage("StayBar.AppBarMessage");
@@ -337,6 +347,25 @@ namespace StayBar
             Place();
             UpdateVisibility();
             if (Primary) SyncScreens();
+            if (Primary && Program.FirstRun)
+            {
+                // the first start on this PC (no settings.txt yet): a short welcome, once the bar is up
+                var once = new System.Windows.Forms.Timer();
+                once.Interval = 900;
+                once.Tick += delegate { once.Stop(); once.Dispose(); ShowWelcome(); };
+                once.Start();
+            }
+        }
+
+        WelcomeWindow welcome;
+
+        public void ShowWelcome()
+        {
+            if (!Primary && Instance != null) { Instance.ShowWelcome(); return; }
+            if (welcome != null && !welcome.IsDisposed) { welcome.Activate(); return; }
+            welcome = new WelcomeWindow(this);
+            welcome.FormClosed += delegate { welcome = null; Program.FirstRun = false; lastInside = DateTime.Now; };
+            welcome.ShowCentered();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -351,6 +380,7 @@ namespace StayBar
             if (timer != null) { timer.Stop(); animTimer.Stop(); edgeTimer.Stop(); hoverTimer.Stop(); liveTimer.Stop(); }
             if (cornerTimer != null) cornerTimer.Stop();
             if (glass != null) { Native.SetOwner(hwnd, IntPtr.Zero); try { glass.Dispose(); } catch { } }
+            if (live != null) { live.Dispose(); live = null; }
             All.Remove(this);
             try { Native.DeregisterShellHookWindow(hwnd); } catch { }
             UnregisterAppBar();
@@ -379,7 +409,7 @@ namespace StayBar
             ApplyLocal();
             foreach (BarForm b in All.ToList()) if (b != this) b.ApplyLocal();
             SyncScreens();
-            if (Config.AccentMode == "wallpaper" && !WallpaperColor.Value.HasValue) Bg.Run("wallpaper.now", Svc.WallpaperAccent);
+            if ((Config.AccentMode == "wallpaper" || Config.P.Adaptive) && !WallpaperColor.Value.HasValue) Bg.Run("wallpaper.now", Svc.WallpaperAccent);
             Bg.Kick("media"); Bg.Kick("radios"); Bg.Kick("brightness"); Bg.Kick("recycle"); Bg.Kick("disk");
         }
 
@@ -433,7 +463,11 @@ namespace StayBar
 
         // ---- the dock's shape ----
         int DockPad { get { return (int)Math.Round(U.TilePad); } }  // same as the tiles' inset, on all four sides
-        float DockRadius { get { return U.Radius + DockPad; } }     // concentric with the tiles
+        // DESIGN.md: the dock's squircle radius is 0.42 of its height (and at least concentric with the cells)
+        float DockRadius { get { return Config.Radius <= 0 ? 0 : Math.Min(BarH / 2f, Math.Max(U.Radius + DockPad, BarH * 0.42f)); } }
+        // The composition blur is clipped to a circular-cornered rectangle; a larger radius keeps it inside
+        // the squircle, and PaintDockShape tints the sliver between them.
+        float GlassRadius { get { return Math.Min(BarH / 2f, DockRadius * 1.3f); } }
 
         // The visible bar inside the window (client coords): the whole window for tiles,
         // the rounded dock (at its animated width) for the floating dock.
@@ -452,7 +486,147 @@ namespace StayBar
         {
             if (glass == null || hwnd == IntPtr.Zero) return;
             bool on = Config.Blur && shown && !fullscreen && reveal > 0.001f;
-            glass.Sync(ShapeScreen(reveal), Config.IsDock ? (int)Math.Round(DockRadius) : 0, on, Config.P.TintAt(Config.Darkness));
+            Rectangle shapeScreen = ShapeScreen(reveal);
+            SyncLiquid(shapeScreen, on);
+            // High quality paints its own glass once the first frame is in; until then the Windows blur stays
+            bool own = live != null && liveGen >= 0 && liveFrame != null;
+            glass.Sync(shapeScreen, Config.IsDock ? (int)Math.Round(GlassRadius) : 0, on && !own, GlassTint());
+        }
+
+        // ---------- Liquid Glass (LiquidGlass.cs) ----------
+        LiquidGlass live;            // High: the screen behind the bar, refracted (a background thread)
+        Bitmap liveFrame;            // its latest frame (owned by live)
+        int liveGen = -1;
+        Bitmap bandFrame;            // Standard: the wallpaper, refracted, for the band at the rim
+        string bandKey;
+        float backLuma = -1;         // brightness behind the bar (0..1): picks dark or light ink
+        bool backBright;
+        bool captureExcluded;
+        public Bitmap PreviewGlass;  // --selftest: a frame made from the fake wallpaper
+        public float PreviewLuma = -1;
+
+        bool IsLiquid { get { return Config.ThemeId == "liquid"; } }
+        string GlassMode { get { return IsLiquid ? Energy.Glass : (Config.Blur ? "standard" : "off"); } }
+
+        // Edges of the shape that touch the screen edge (no lens there): 1 left, 2 top, 4 right, 8 bottom.
+        int AttachedEdges(Rectangle shapeScreen)
+        {
+            Rectangle sb = ScreenB;
+            int a = 0;
+            if (shapeScreen.Left <= sb.Left) a |= 1;
+            if (shapeScreen.Top <= sb.Top) a |= 2;
+            if (shapeScreen.Right >= sb.Right) a |= 4;
+            if (shapeScreen.Bottom >= sb.Bottom) a |= 8;
+            return a;
+        }
+
+        float LensRadius { get { return Config.IsDock ? DockRadius : 0; } }
+
+        void SyncLiquid(Rectangle shapeScreen, bool on)
+        {
+            string mode = GlassMode;
+            bool high = IsLiquid && mode == "high" && !selfTest;
+            if (high)
+            {
+                if (live == null)
+                {
+                    live = new LiquidGlass();
+                    live.FrameReady = delegate { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(new Action(OnLiveFrame)); } catch { } };
+                }
+                live.Configure(shapeScreen, LensRadius, AttachedEdges(shapeScreen), on && reveal >= 0.999f);
+                if (hoverKey != null) live.Boost(400);
+                ExcludeFromCapture(true);
+            }
+            else if (live != null)
+            {
+                live.Dispose(); live = null; liveGen = -1;
+                if (liveFrame != null) { liveFrame.Dispose(); liveFrame = null; }
+                ExcludeFromCapture(false);
+            }
+            // Standard: the wallpaper band, made once per wallpaper and shape size
+            if (IsLiquid && mode == "standard" && !selfTest)
+            {
+                string key = WallpaperColor.Source + "|" + shapeScreen.Size + "|" + LensRadius + "|" + AttachedEdges(shapeScreen);
+                if (key != bandKey)
+                {
+                    bandKey = key;
+                    Rectangle sr = shapeScreen, sb = ScreenB;
+                    float rad = LensRadius;
+                    int att = AttachedEdges(shapeScreen);
+                    Bg.Run("glass.band", delegate
+                    {
+                        float l;
+                        Bitmap b = LiquidGlass.WallpaperFrame(sr, sb, rad, att, out l);
+                        Post(delegate { if (bandFrame != null) bandFrame.Dispose(); bandFrame = b; if (l >= 0) SetLuma(l); Invalidate(); });
+                    });
+                }
+            }
+            else if (bandFrame != null) { bandFrame.Dispose(); bandFrame = null; bandKey = null; }
+        }
+
+        Bitmap frontLayer;      // live glass: everything above the glass, cached between glass frames
+        bool frontDirty = true;  // something other than the glass asked for a paint since the front was drawn
+        bool glassInvalidate;
+
+        protected override void OnInvalidated(InvalidateEventArgs e)
+        {
+            if (!glassInvalidate) frontDirty = true;
+            base.OnInvalidated(e);
+        }
+
+        void OnLiveFrame()
+        {
+            if (live == null) return;
+            int gen;
+            Bitmap f = live.Take(out gen);
+            if (f == null) return;
+            Bitmap old = liveFrame;
+            liveFrame = f; liveGen = gen;
+            if (old != null) old.Dispose();
+            bool wasBright = backBright;
+            SetLuma(live.Luma);
+            if (shown)
+            {
+                if (backBright != wasBright) Invalidate();   // the ink changes: everything again
+                else { glassInvalidate = true; Invalidate(); glassInvalidate = false; }
+            }
+        }
+
+        // Light or dark ink, with a little hysteresis so a busy wallpaper doesn't make it flicker.
+        void SetLuma(float l)
+        {
+            backLuma = l;
+            bool b = backBright ? l > 0.54f : l > 0.62f;
+            if (b != backBright) { backBright = b; NewLayoutPass(); if (shown) Invalidate(); }
+        }
+
+        // The bar and its glass window stay out of screen grabs while it shows live glass (else it would see
+        // itself). Note: screenshots and screen sharing then show what's behind the bar, not the bar.
+        void ExcludeFromCapture(bool on)
+        {
+            if (on == captureExcluded || hwnd == IntPtr.Zero) return;
+            captureExcluded = on;
+            uint a = on ? Native.WDA_EXCLUDEFROMCAPTURE : Native.WDA_NONE;
+            try { Native.SetWindowDisplayAffinity(hwnd, a); } catch { }
+            try { if (glass != null) Native.SetWindowDisplayAffinity(glass.Handle, a); } catch { }
+            if (tip != null && tip.IsHandleCreated) try { Native.SetWindowDisplayAffinity(tip.Handle, a); } catch { }
+        }
+
+        public bool CaptureExcluded { get { return captureExcluded; } }
+
+        // The Windows blur's tint. Liquid Glass stays clear: a light tint over a bright backdrop, a thin dark one otherwise.
+        Color GlassTint()
+        {
+            Color t = Config.P.TintAt(Config.Darkness);
+            if (!IsLiquid) return t;
+            if (backBright) return Color.FromArgb(Math.Min(120, 40 + Config.Darkness / 2), 246, 247, 250);
+            // clear, not grey: the wallpaper's own hue at a mid-dark lightness, thinly
+            Color w = WallpaperColor.Average.HasValue ? WallpaperColor.Average.Value : Color.FromArgb(40, 52, 76);
+            Color lean = Gfx.FromHsl(w.GetHue(), Math.Min(0.55, w.GetSaturation() * 0.9 + 0.1), 0.26);
+            // a little deeper over a mid-bright backdrop, so white ink keeps its contrast (as High does)
+            float l = selfTest ? PreviewLuma : backLuma;
+            int a = 58 + Config.Darkness / 2 + (int)(Math.Max(0, l - 0.3f) * 190);
+            return Color.FromArgb(Math.Min(170, a), lean.R, lean.G, lean.B);
         }
 
         void UpdateCornerTimer()
@@ -549,6 +723,10 @@ namespace StayBar
         {
             if (hwnd == IntPtr.Zero) return;
             bool want = !fullscreen && reveal > 0.001f;
+            // While a game or video is in front the bar gives its reserved space back, so a game in a maximized
+            // window grows to the whole screen (Windows re-fits maximized windows); it takes it again afterwards.
+            if (fullscreen && abRegistered) UnregisterAppBar();
+            else if (!fullscreen && !abRegistered && Config.ReservesSpace) RegisterAppBar();
             if (want && !shown) { Place(); Native.ShowWindow(hwnd, Native.SW_SHOWNA); shown = true; SyncGlass(); }
             else if (!want && shown) { Native.ShowWindow(hwnd, Native.SW_HIDE); shown = false; SyncGlass(); HideTip(); HidePreview(); }
         }
@@ -593,7 +771,7 @@ namespace StayBar
                 case Native.WM_CLIPBOARDUPDATE: Clip.Changed(); return;
                 case Native.WM_SETTINGCHANGE:
                     base.WndProc(ref m);
-                    if (m.WParam.ToInt32() == 0x14 && Config.AccentMode == "wallpaper") Bg.Run("wallpaper.changed", Svc.WallpaperAccent);
+                    if (m.WParam.ToInt32() == 0x14 && (Config.AccentMode == "wallpaper" || Config.P.Adaptive)) Bg.Run("wallpaper.changed", Svc.WallpaperAccent);
                     else if (Config.AccentMode == "windows") { Config.ResolveAccent(); ApplyConfig(); }
                     return;
                 case Native.WM_DPICHANGED:
@@ -665,12 +843,24 @@ namespace StayBar
 
             if (ticks % 4 == 0 && File.Exists(PinsFile) && File.GetLastWriteTimeUtc(PinsFile) != pinsStamp) LoadPins();
             RefreshGroups();
+            bool wasFull = FullscreenApp;
             FullscreenApp = IsFullscreen(fg);
+            if (FullscreenApp != wasFull && Primary)
+            {
+                // one line per change, so "the bar didn't hide in my game" can be read back from error.log
+                Native.RECT fr; Native.GetWindowRect(fg, out fr);
+                Program.Log("Fullscreen " + (FullscreenApp ? "on" : "off") + ": " + Win.ClassOf(fg) + " " + fr.Left + "," + fr.Top + "," + fr.Right + "," + fr.Bottom + " (screen " + ScreenB + ")");
+            }
             fullscreen = Config.HideMode != "always" && FullscreenApp;
             if (Config.HideMode == "smart") smartTouched = WindowTouchesBar();
             UpdateDim();
             if (Primary)
             {
+                if (Energy.Check()) { ApplyConfig(); Program.Log("Performance: " + Energy.Describe()); }
+                int want = Energy.Low ? 1000 : 500;
+                foreach (BarForm b in All) if (b.timer != null && b.timer.Interval != want) b.timer.Interval = want;
+                if (Energy.Low || ticks == 40) Energy.MaybeTrim();
+                PerfSample();
                 Taskbar.Keep(IsShellPopup(fg));
                 Sys.Sample();
                 if (Svc.Active("keyboard")) Keyboard.Update(fg);
@@ -699,11 +889,66 @@ namespace StayBar
                 bounceWindows.TryGetValue(kv.Key, out before);
                 if (g == null || g.Windows.Count > before || (DateTime.UtcNow - kv.Value).TotalSeconds > 2.6) { bounce.Remove(kv.Key); bounceWindows.Remove(kv.Key); }
             }
-            if (shown) Invalidate();
+            if (shown) { if (Energy.Low) InvalidateChanged(); else Invalidate(); }
             Perf.Add("tick", tickStart);
         }
 
-        public void Animate() { if (animTimer != null && !animTimer.Enabled) animTimer.Start(); }
+        public void Animate() { if (animTimer != null && !animTimer.Enabled) { lastAnimTick = 0; animTimer.Start(); } }
+
+        // ---------- Low energy: repaint only the slots whose content changed ----------
+        readonly Dictionary<string, string> slotSig = new Dictionary<string, string>();
+        bool forceFull = true;
+
+        string SigOf(Slot s, IntPtr active)
+        {
+            if (s.Kind == SlotKind.App)
+                return s.G.Windows.Count + "|" + (s.G.Windows.Contains(active) ? 1 : 0) + "|" + (s.G.Icon != null ? s.G.Icon.GetHashCode() : 0) + "|" + s.Rect;
+            if (s.Kind != SlotKind.Widget) return s.Rect.ToString();
+            string line = null;
+            try { line = s.W.LineText(U); } catch { }
+            // widgets without a one-line text repaint every tick (one second in Low energy)
+            return line == null ? Environment.TickCount.ToString() : line + "|" + s.Rect;
+        }
+
+        void InvalidateChanged()
+        {
+            IntPtr active = CurrentActive();
+            Rectangle dirty = Rectangle.Empty;
+            var seen = new HashSet<string>();
+            foreach (Slot s in slots)
+            {
+                if (s.Key == null) continue;
+                seen.Add(s.Key);
+                string sig = SigOf(s, active), old;
+                if (!forceFull && slotSig.TryGetValue(s.Key, out old) && old == sig) continue;
+                slotSig[s.Key] = sig;
+                Rectangle r = Rectangle.Inflate(s.Rect, S(6), 0);
+                dirty = dirty.IsEmpty ? r : Rectangle.Union(dirty, r);
+            }
+            foreach (string k in slotSig.Keys.ToList()) if (!seen.Contains(k)) { slotSig.Remove(k); forceFull = true; }
+            if (forceFull) { forceFull = false; Invalidate(); return; }
+            if (!dirty.IsEmpty) Invalidate(dirty);
+        }
+
+        // perf.log: CPU of this process (% of one core) and memory, every 30 s with the timings
+        TimeSpan perfCpu;
+        DateTime perfAt = DateTime.MinValue;
+        void PerfSample()
+        {
+            if (!Perf.On || (DateTime.UtcNow - perfAt).TotalSeconds < 30) return;
+            var me = Process.GetCurrentProcess();
+            TimeSpan cpu = me.TotalProcessorTime;
+            if (perfAt != DateTime.MinValue)
+            {
+                double pct = (cpu - perfCpu).TotalMilliseconds / (DateTime.UtcNow - perfAt).TotalMilliseconds * 100;
+                Perf.Note(string.Format("mode {0}, glass {1}: CPU {2:0.00} % of one core, working set {3} MB, private {4} MB",
+                    Energy.Low ? "low" : "balanced", GlassMode, pct, me.WorkingSet64 / 1048576, me.PrivateMemorySize64 / 1048576));
+            }
+            perfCpu = cpu; perfAt = DateTime.UtcNow;
+        }
+
+        // Something on every bar moves (a value tween): keep the animation timers running.
+        public static void AnimateAll() { foreach (BarForm b in All) b.Animate(); }
 
         static float Approach(float cur, float target, float k)
         {
@@ -717,15 +962,50 @@ namespace StayBar
             bool busy = false, repaint = false, moved = false;
             bool anim = Config.Animations;
 
+            // frame time for the springs (the timer only ticks roughly every 15 ms)
+            long nowTick = Stopwatch.GetTimestamp();
+            float dt = lastAnimTick == 0 ? 0.016f : (float)((nowTick - lastAnimTick) / (double)Stopwatch.Frequency);
+            dt = Math.Max(0.008f, Math.Min(0.034f, dt));
+            lastAnimTick = nowTick;
+
+            // hover: a damped spring (DESIGN.md motion), so tiles lift with a hint of overshoot
             var keys = hoverAnim.Keys.ToList();
             if (hoverKey != null && !keys.Contains(hoverKey)) keys.Add(hoverKey);
             foreach (string k in keys)
             {
-                float cur = HoverAmount(k), target = k == hoverKey ? 1f : 0f;
-                float n = anim ? Approach(cur, target, 0.28f) : target;
-                if (n == 0f && target == 0f) hoverAnim.Remove(k); else hoverAnim[k] = n;
+                float cur = HoverAmount(k), target = k == hoverKey ? 1f : 0f, v;
+                hoverVel.TryGetValue(k, out v);
+                float n = cur;
+                bool moving;
+                if (anim && Energy.Low)
+                {
+                    // Low energy: a quick linear 80 ms ease, no spring
+                    float step = dt / 0.08f;
+                    n = target > cur ? Math.Min(target, cur + step) : Math.Max(target, cur - step);
+                    v = 0;
+                    moving = n != target;
+                }
+                else moving = anim && Motion.Spring(ref n, ref v, target, dt);
+                if (!anim) { n = target; v = 0; }
+                if (!moving && target == 0f) { hoverAnim.Remove(k); hoverVel.Remove(k); }
+                else { hoverAnim[k] = n; hoverVel[k] = v; }
                 if (n != cur) repaint = true;
-                if (n != target) busy = true;
+                if (moving) busy = true;
+            }
+
+            // press: springs to 1 while the button is held on a slot, back to 0 on release
+            if (pressKey != null && !dragging) pressShown = pressKey;
+            float pt = pressKey != null && !dragging ? 1f : 0f;
+            if (press != pt || pressVel != 0f)
+            {
+                float before = press;
+                bool pm;
+                if (anim && Energy.Low) { float step = dt / 0.08f; press = pt > press ? Math.Min(pt, press + step) : Math.Max(pt, press - step); pressVel = 0; pm = press != pt; }
+                else pm = anim && Motion.Spring(ref press, ref pressVel, pt, dt);
+                if (!anim) { press = pt; pressVel = 0; }
+                if (press != before) repaint = true;
+                if (pm) busy = true;
+                if (!pm && pt == 0f) pressShown = null;
             }
 
             bool overApps = hoverKey != null && hoverKey.StartsWith("app:") && !dragging && !editMode;
@@ -751,10 +1031,10 @@ namespace StayBar
             if (StepSlots(anim)) { repaint = true; busy = true; }
             if (dragging) busy = true;
 
-            float dt = dimTarget ? 1f : 0f;
-            if (dimAmount != dt) { dimAmount = anim ? Approach(dimAmount, dt, dimTarget ? 0.06f : 0.3f) : dt; repaint = true; if (dimAmount != dt) busy = true; }
+            float dimT = dimTarget ? 1f : 0f;
+            if (dimAmount != dimT) { dimAmount = anim ? Approach(dimAmount, dimT, dimTarget ? 0.06f : 0.3f) : dimT; repaint = true; if (dimAmount != dimT) busy = true; }
 
-            bool pulse = false;
+            bool pulse = Tween.Busy || Motion.Held;   // values easing, a card flipping: ~30 fps is plenty
             if (bounce.Count > 0 && anim) pulse = true;
             foreach (var kv in attention) if ((DateTime.UtcNow - kv.Value).TotalSeconds < 6) pulse = true;
             if (pulse)
@@ -906,11 +1186,46 @@ namespace StayBar
             if (fg == IntPtr.Zero || fg == hwnd || Win.IsOwn(fg)) return false;
             string cls = Win.ClassOf(fg);
             if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd") return false;
+            // Windows' own overlays (Alt+Tab, Task View, Start, Search) cover the screen but are not a game or video
+            if (cls == "XamlExplorerHostIslandWindow" || cls == "MultitaskingViewFrame" || cls == "ForegroundStaging" || cls.StartsWith("TaskSwitcher", StringComparison.Ordinal)) return false;
+            if (IsShellPopup(fg)) return false;
             Native.RECT r;
             if (!Native.GetWindowRect(fg, out r)) return false;
+            // A game that plays in a maximized window (emulators, many SDL / Unity / Unreal games): it only fills
+            // the space next to the bar, so it counts as fullscreen by what it is, not by its size.
+            if (Native.IsZoomed(fg) && GameClasses.Contains(cls)) return true;
+            // the monitor the window is on, read now (a game that changes the resolution changes it too)
+            FsMonitorInfo mi = new FsMonitorInfo();
+            mi.cbSize = Marshal.SizeOf(typeof(FsMonitorInfo));
+            IntPtr mon = Native.MonitorFromWindow(fg, 2);
+            if (mon == IntPtr.Zero || !GetMonitorInfo(mon, ref mi)) return false;
             Rectangle sb = ScreenB;
-            return r.Left <= sb.Left && r.Top <= sb.Top && r.Right >= sb.Right && r.Bottom >= sb.Bottom;
+            Rectangle m = Rectangle.FromLTRB(mi.mL, mi.mT, mi.mR, mi.mB), work = Rectangle.FromLTRB(mi.wL, mi.wT, mi.wR, mi.wB);
+            // only the bar on that screen hides
+            if (!m.IntersectsWith(sb) || Math.Abs(m.X - sb.X) > 2 && Math.Abs(m.Right - sb.Right) > 2) return false;
+            // 1) the window covers the whole monitor (borderless and exclusive fullscreen games, videos)
+            if (r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom) return true;
+            // 2) a game without a title bar or frame that fills the space left next to the bar
+            int style = Native.GetWindowLong(fg, -16);
+            bool chrome = (style & 0x00C00000) == 0x00C00000 || (style & 0x00040000) != 0;   // WS_CAPTION, WS_THICKFRAME
+            if (!chrome && r.Left <= work.Left && r.Top <= work.Top && r.Right >= work.Right && r.Bottom >= work.Bottom) return true;
+            // 3) Windows itself says a Direct3D game is running fullscreen (or presentation mode is on)
+            int state;
+            if (SHQueryUserNotificationState(out state) == 0 && (state == 3 || state == 4) && r.Right - r.Left >= m.Width * 0.9 && r.Bottom - r.Top >= m.Height * 0.9) return true;
+            return false;
         }
+
+        // Window classes of game engines and emulators (their windows hold a game, never a document).
+        static readonly HashSet<string> GameClasses = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "SDL_app", "UnityWndClass", "UnrealWindow", "LaunchUnrealUWindowsClient", "GLFW30", "Valve001",
+            "CryENGINE", "SFML_Window", "GodotEngine", "Godot_Engine", "RiotWindowClass",
+        };
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct FsMonitorInfo { public int cbSize; public int mL, mT, mR, mB, wL, wT, wR, wB; public int flags; }
+        [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr mon, ref FsMonitorInfo mi);
+        [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
 
         IntPtr CurrentActive()
         {
@@ -1142,6 +1457,7 @@ namespace StayBar
 
         public Bitmap IconFor(string source)
         {
+            if (Energy.Low && iconCache.Count > 64) iconCache.Clear();   // Low energy: a capped icon cache
             if (string.IsNullOrEmpty(source)) return null;
             Bitmap b;
             if (iconCache.TryGetValue(source, out b)) return b;
@@ -1460,7 +1776,8 @@ namespace StayBar
             int width = compact.Contains(w.Key) || size == "s" ? sz[2] : full;
             if (size == "s" && width >= full) width = (int)Math.Round(full * 0.8f);
             if (size == "l") width = (int)Math.Round(width * 1.3f);
-            return width;
+            // trimmed to what the widget really draws at that size (Widget.Fitted)
+            return w.Fitted(U, width);
         }
 
         void Fit()
@@ -1809,7 +2126,38 @@ namespace StayBar
                 surface = new DibSurface(sz.Width, sz.Height);
             }
             long t0 = Stopwatch.GetTimestamp();
-            using (Graphics g = Graphics.FromImage(surface.Bitmap)) PaintBar(g, sz);
+            using (Graphics g = Graphics.FromImage(surface.Bitmap))
+            {
+                // Low energy: only the slots that changed are drawn again (InvalidateChanged); the rest of the
+                // surface keeps what it had. A full invalidate (animation, hover, layout) redraws everything.
+                Rectangle clip = e.ClipRectangle;
+                bool partial = Energy.Low && !clip.IsEmpty && (clip.Width < sz.Width || clip.Height < sz.Height);
+                if (partial) g.SetClip(clip);
+                if (live != null && liveFrame != null && !partial)
+                {
+                    // live glass: the front (widgets, apps) lives in its own layer, so a new glass frame
+                    // costs the glass and one blit instead of a whole repaint
+                    bool reuse = !frontDirty && frontLayer != null && frontLayer.Size == sz && !animTimer.Enabled && !dragging && !editMode;
+                    frontDirty = false;
+                    if (!reuse)
+                    {
+                        if (frontLayer == null || frontLayer.Size != sz) { if (frontLayer != null) frontLayer.Dispose(); frontLayer = new Bitmap(sz.Width, sz.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); }
+                        using (Graphics fg = Graphics.FromImage(frontLayer)) { fg.Clear(Color.Transparent); PaintBack(g, sz); PaintFront(fg, sz); }
+                    }
+                    else PaintBack(g, sz);
+                    InterpolationMode im = g.InterpolationMode;
+                    g.InterpolationMode = InterpolationMode.NearestNeighbor;
+                    g.DrawImage(frontLayer, 0, 0, sz.Width, sz.Height);
+                    g.InterpolationMode = im;
+                    if (reuse) Perf.Add("paint.glass", t0);
+                }
+                else
+                {
+                    if (frontLayer != null) { frontLayer.Dispose(); frontLayer = null; }
+                    PaintBar(g, sz);
+                }
+                if (partial) Perf.Add("paint.partial", t0);
+            }
             Perf.Add("paint", t0);
             surface.Present(hwnd, (byte)Math.Round(255 * (1 - dimAmount * (1 - Config.DimOpacity / 100f))));
             SyncGlass();
@@ -1817,10 +2165,19 @@ namespace StayBar
 
         public void PaintBar(Graphics g, Size size)
         {
+            PaintBack(g, size);
+            PaintFront(g, size);
+        }
+
+        // The bar's own surface: the glass (or solid fill), its light and the dock's shape.
+        public void PaintBack(Graphics g, Size size)
+        {
             NewLayoutPass();
             Gfx.Prep(g);
+            // Liquid Glass over a bright backdrop: the same glass with dark ink
+            U.P = Config.P.ForBackdrop(IsLiquid && Config.Blur && (selfTest ? PreviewLuma > 0.62f : backBright));
             Palette p = U.P;
-            U.Accent = Config.Accent;
+            U.Accent = U.P.Light && !Config.P.Light ? U.P.AccentFor(Config.Accent) : Config.Accent;
             if (Config.IsDock) PaintDockShape(g, size, p);
             else
             {
@@ -1829,34 +2186,21 @@ namespace StayBar
                 g.Clear(Color.Transparent);
                 // alpha 1, not 0: invisible, but the layered window still catches clicks on empty bar space
                 using (var bb = new SolidBrush(Config.Blur ? Color.FromArgb(1, 0, 0, 0) : p.Solid)) g.FillRectangle(bb, shape);
-                if (p.Sheen)
-                    using (var sheen = new LinearGradientBrush(new Rectangle(shape.X, 0, shape.Width, size.Height / 2 + 1),
-                        Color.FromArgb(p.Light ? 50 : 20, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
-                        g.FillRectangle(sheen, shape.X, 0, shape.Width, size.Height / 2);
-                // hairline on the screen-facing edge
-                using (var pen = new Pen(p.Light ? Color.FromArgb(30, 0, 0, 0) : Color.FromArgb(p.Sheen ? 40 : 18, 255, 255, 255)))
-                {
-                    float y = AtTop ? size.Height - 1 : 0;
-                    g.DrawLine(pen, shape.X, y, shape.Right, y);
-                }
+                if (IsLiquid && Config.Blur) PaintLiquid(g, shape, 0, null);
+                // the theme's light over the glass: aurora, specular band, the rim on the screen-facing edge
+                else if ((Gfx.BenchFlags & 64) == 0) Material.Surface(g, shape, null, p, AtTop);
             }
+        }
 
+        // Everything on the bar: islands, dividers, widgets, apps, edit mode, the dragged item.
+        public void PaintFront(Graphics g, Size size)
+        {
+            Gfx.Prep(g);
             UpdateSlots(size);
-            IntPtr active = selfTest ? IntPtr.Zero : CurrentActive();
-
-            // tiles behind widgets
-            foreach (Slot s in slots)
-            {
-                if (s.Kind != SlotKind.Widget || s.W.Bare || (dragging && s == dragSlot)) continue;
-                Gfx.Tile(g, U.Tile(s.Rect), U.Radius, p, U.Accent, HoverAmount(s.Key), s.Alpha);
-            }
-            // one tile behind all the apps (tiles style)
-            List<Slot> appSlots = slots.Where(s => s.Kind == SlotKind.App && !(dragging && s == dragSlot && !dragWhole)).ToList();
-            if (!Config.IsDock && appSlots.Count > 0)
-            {
-                int x1 = appSlots.Min(s => s.Rect.X) - S(4), x2 = appSlots.Max(s => s.Rect.Right) + S(4);
-                Gfx.Tile(g, U.Tile(new Rectangle(x1, 0, x2 - x1, size.Height)), U.Radius, p, U.Accent, 0, 1f);
-            }
+            IntPtr active = selfTest ? DemoActive() : CurrentActive();
+            // islands (DESIGN.md structure): neighbors that share glass get one soft capsule; the app icons,
+            // the clock and the single-icon buttons sit right on the bar. The dock is itself the island.
+            if (!Config.IsDock) PaintIslands(g, size);
             // soft dividers: between dock zones (apps | right-hand widgets | Recycle Bin) and separator items
             foreach (Slot s in slots)
             {
@@ -1887,10 +2231,55 @@ namespace StayBar
             }
         }
 
+        // One capsule per run of island widgets: a zone's neighbors, until a separator, a spacer or a
+        // widget that sits on the glass. Resting islands come from Gfx.Tile's bitmap cache.
+        void PaintIslands(Graphics g, Size size)
+        {
+            Slot first = null, last = null;
+            Action flush = delegate
+            {
+                if (first == null) return;
+                RectangleF t = U.Tile(new Rectangle(first.Rect.X, 0, last.Rect.Right - first.Rect.X, size.Height));
+                float a = Math.Min(first.Alpha, last.Alpha);
+                Gfx.Tile(g, t, IslandRadius(t.Height), U.P, U.Accent, 0, a);
+                first = last = null;
+            };
+            foreach (Slot s in slots)
+            {
+                bool member = s.Kind == SlotKind.Widget && !s.W.Bare && s.W.Island && !(dragging && s == dragSlot);
+                if (!member || (last != null && s.Zone != last.Zone)) flush();
+                if (!member) continue;
+                if (first == null) first = s;
+                last = s;
+            }
+            flush();
+        }
+
+        public float IslandRadius(float h) { return Config.Radius <= 0 ? 0 : Math.Min(h / 2f, Math.Max(U.Radius, h * 0.42f)); }
+
+        // --selftest: the second running app plays the active window, so the renders show its glow.
+        IntPtr DemoActive()
+        {
+            var running = Groups.Where(x => x.Windows.Count > 0 && !x.IsFolder).ToList();
+            return running.Count > 1 ? running[1].Windows[0] : IntPtr.Zero;
+        }
+
+        // A divider: a 1 px line that fades out at both ends (engraved, not drawn).
         void PaintDivider(Graphics g, float x, Size size, float alpha)
         {
-            using (var pen = new Pen(Color.FromArgb((int)(50 * alpha), U.P.Ink), Math.Max(1f, S(1))))
-                g.DrawLine(pen, x, size.Height * 0.28f, x, size.Height * 0.72f);
+            float y0 = size.Height * 0.26f, y1 = size.Height * 0.74f;
+            if (y1 - y0 < 4) return;
+            x = (float)Math.Round(x) + 0.5f;
+            Color c = U.P.Ink;
+            int a = (int)((U.P.Light ? 60 : 70) * alpha);
+            using (var lb = new LinearGradientBrush(new RectangleF(x - 1, y0, 2, y1 - y0), Color.FromArgb(0, c), Color.FromArgb(0, c), 90f))
+            {
+                var cb = new ColorBlend(3);
+                cb.Colors = new[] { Color.FromArgb(0, c), Color.FromArgb(a, c), Color.FromArgb(0, c) };
+                cb.Positions = new[] { 0f, 0.5f, 1f };
+                lb.InterpolationColors = cb;
+                using (var pen = new Pen(lb, Math.Max(1f, S(1)))) g.DrawLine(pen, x, y0, x, y1);
+            }
         }
 
         // The dock's own rounded shape. Outside it every pixel stays fully transparent.
@@ -1907,26 +2296,133 @@ namespace StayBar
                     using (var hit = new SolidBrush(Color.FromArgb(1, 0, 0, 0))) g.FillPath(hit, path);
                     // The glass window stops 1 px inside the shape (a window region has hard edges);
                     // this rim gets the same tint, anti-aliased, so the outline is smooth.
-                    using (GraphicsPath rim = Theme.Round(shape, rad))
-                    using (GraphicsPath inner = Theme.Round(RectangleF.Inflate(shape, -1.5f, -1.5f), rad - 1.5f))
-                    using (var tb = new SolidBrush(GlassBack.EffectiveTint(p.TintAt(Config.Darkness))))
-                    {
-                        rim.AddPath(inner, false);
-                        rim.FillMode = FillMode.Alternate;
-                        g.FillPath(tb, rim);
-                    }
+                    // the squircle minus the blur's own (circular, 1 px inset) clip gets the same tint, anti-aliased
+                    if (!(IsLiquid && LiveFrame != null))
+                        using (GraphicsPath rim = Theme.Round(shape, rad))
+                        using (GraphicsPath inner = Theme.Arcs(RectangleF.Inflate(shape, -1.5f, -1.5f), GlassRadius - 1.5f))
+                        using (var tb = new SolidBrush(GlassBack.EffectiveTint(GlassTint())))
+                        {
+                            rim.AddPath(inner, false);
+                            rim.FillMode = FillMode.Alternate;
+                            g.FillPath(tb, rim);
+                        }
                 }
                 else using (var solid = new SolidBrush(p.Solid)) g.FillPath(solid, path);
-                Region old = g.Clip;
-                g.SetClip(path, CombineMode.Intersect);
-                using (var sheen = new LinearGradientBrush(new Rectangle(shape.X, 0, shape.Width, size.Height / 2 + 1),
-                    Color.FromArgb(p.Light ? 50 : 20, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
-                    g.FillRectangle(sheen, shape.X, 0, shape.Width, size.Height / 2);
-                g.Clip = old;
-                // the hairline DWM used to draw around the dock
-                Color edge = p.Light ? Color.FromArgb(208, 212, 216) : Color.FromArgb(56, 58, 64);
-                Theme.StrokeRound(g, new RectangleF(shape.X + 0.5f, shape.Y + 0.5f, shape.Width - 1f, shape.Height - 1f), rad - 0.5f, edge, 1f);
+                if (IsLiquid && Config.Blur) { PaintLiquid(g, shape, rad, path); return; }
+                // aurora + specular band inside the shape, then an outer hairline and the bright gradient rim
+                Material.Surface(g, shape, path, p, AtTop);
+                Color edge = p.Light ? Color.FromArgb(60, 0, 0, 0) : Color.FromArgb(90, 0, 0, 0);
+                using (var pen = new Pen(edge, 1f)) g.DrawPath(pen, path);
+                using (GraphicsPath inner = Theme.Round(RectangleF.Inflate(shape, -1f, -1f), rad - 1f))
+                using (Brush rb = new LinearGradientBrush(new RectangleF(shape.X, shape.Y - 1, shape.Width, shape.Height + 2), p.BarRim, p.BarRimLow, 90f))
+                using (var rp = new Pen(rb, 1f)) g.DrawPath(rp, inner);
             }
+        }
+
+        Bitmap LiveFrame { get { return selfTest ? PreviewGlass : liveFrame; } }
+
+        // Liquid Glass: the refracted backdrop (High) or the Windows blur with the wallpaper band (Standard),
+        // a very light tint, and the light on the glass (LiquidGlass.Decorate).
+        void PaintLiquid(Graphics g, Rectangle shape, float rad, GraphicsPath path)
+        {
+            // the glass must never take the bar down: on any error, log it once and paint the plain material
+            GraphicsState st = g.Save();
+            try { PaintLiquidCore(g, shape, rad, path); }
+            catch (Exception ex)
+            {
+                Bg.LogOnce("paint.liquid", ex);
+                g.Restore(st); st = null;
+                if (liveFrame != null) { try { liveFrame.Dispose(); } catch { } liveFrame = null; liveGen = -1; }
+                Material.Surface(g, shape, path, U.P, AtTop);
+            }
+            if (st != null) g.Restore(st);
+        }
+
+        // Everything here is drawn once into a bitmap the size of the shape and blitted on every paint:
+        // the glass layer (High: the refracted frame with its tint; Standard: the wallpaper band at the rim)
+        // and the light layer (LiquidGlass.Decorate and the dock's hairline). Rebuilt only when the frame,
+        // the size, the brightness or the settings change.
+        Bitmap glassLayer, lightLayer;
+        string glassKey, lightKey;
+
+        void PaintLiquidCore(Graphics g, Rectangle shape, float rad, GraphicsPath path)
+        {
+            Bitmap frame = LiveFrame;
+            bool high = GlassMode == "high" && frame != null;
+            bool bright = U.P.Light;
+            float luma = selfTest ? PreviewLuma : backLuma;
+            Bitmap band = selfTest ? PreviewGlass : bandFrame;
+            bool dock = path != null;
+            int a = bright ? 26 : (int)Math.Max(18, Math.Min(110, 26 + Config.Darkness * 0.35f + Math.Max(0, luma - 0.35f) * 160));
+            string gk = high ? "high|" + frame.GetHashCode() + "|" + liveGen + "|" + a + "|" + bright
+                      : band != null ? "band|" + band.GetHashCode() : "none";
+            gk += "|" + shape.Size + "|" + rad + "|" + dock;
+            if (gk != glassKey)
+            {
+                if (glassLayer != null) { glassLayer.Dispose(); glassLayer = null; }
+                glassKey = gk;
+                if (high || band != null)
+                {
+                    glassLayer = new Bitmap(shape.Width, shape.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                    using (Graphics lg = Graphics.FromImage(glassLayer))
+                    {
+                        Gfx.Prep(lg);
+                        var local = new Rectangle(0, 0, shape.Width, shape.Height);
+                        using (GraphicsPath lp = dock ? Theme.Round(local, rad) : null)
+                        {
+                            if (lp != null) lg.SetClip(lp);
+                            using (var ia = new System.Drawing.Imaging.ImageAttributes())
+                            {
+                                ia.SetWrapMode(WrapMode.TileFlipXY);
+                                lg.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                                if (high)
+                                {
+                                    // the frame is 1/3 scale: scaled up once here
+                                    lg.DrawImage(frame, local, 0, 0, frame.Width, frame.Height, GraphicsUnit.Pixel, ia);
+                                    // a very light tint: dark glass a little darker where the backdrop is busy and mid-bright,
+                                    // so white ink keeps its contrast; bright glass a breath of white
+                                    using (var tb = new SolidBrush(bright ? Color.FromArgb(a, 255, 255, 255) : Color.FromArgb(a, 10, 12, 18))) lg.FillRectangle(tb, local);
+                                }
+                                else
+                                {
+                                    // Standard: only the band at the rim, from the wallpaper (the Windows blur shows the rest)
+                                    float bw = LiquidGlass.Band * U.Scale;
+                                    using (GraphicsPath inner = Gfx.RoundPath(RectangleF.Inflate(local, -bw, -bw), Math.Max(0, rad - bw)))
+                                    using (var ring = new Region(local))
+                                    {
+                                        ring.Exclude(inner);
+                                        lg.SetClip(ring, CombineMode.Intersect);
+                                        var cm = new System.Drawing.Imaging.ColorMatrix(); cm.Matrix33 = 0.55f;
+                                        ia.SetColorMatrix(cm);
+                                        lg.DrawImage(band, local, 0, 0, band.Width, band.Height, GraphicsUnit.Pixel, ia);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            bool attachedTop = AtTop && !Config.Floating, attachedBottom = !AtTop && !Config.Floating;
+            string lk = shape.Size + "|" + rad + "|" + bright + "|" + !high + "|" + attachedTop + "|" + attachedBottom + "|" + dock + "|" + Energy.Low;
+            if (lk != lightKey)
+            {
+                if (lightLayer != null) lightLayer.Dispose();
+                lightKey = lk;
+                lightLayer = new Bitmap(shape.Width, shape.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                using (Graphics lg = Graphics.FromImage(lightLayer))
+                {
+                    Gfx.Prep(lg);
+                    var local = new Rectangle(0, 0, shape.Width, shape.Height);
+                    LiquidGlass.Decorate(lg, local, rad, bright, !high, attachedBottom, attachedTop);
+                    // the dock's outer hairline: a soft dark edge so it reads on a bright backdrop too
+                    if (dock) using (GraphicsPath lp = Theme.Round(local, rad)) using (var pen = new Pen(Color.FromArgb(bright ? 40 : 70, 0, 0, 0), 1f)) lg.DrawPath(pen, lp);
+                }
+            }
+            InterpolationMode im = g.InterpolationMode;
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            if (glassLayer != null) g.DrawImage(glassLayer, shape.X, shape.Y, shape.Width, shape.Height);
+            g.DrawImage(lightLayer, shape.X, shape.Y, shape.Width, shape.Height);
+            g.InterpolationMode = im;
         }
 
         void PaintSlot(Graphics g, Slot s, IntPtr active, bool floating)
@@ -1938,10 +2434,12 @@ namespace StayBar
                 Gfx.Shadow(g, U.Tile(r), U.Radius, 120, S(6));
             }
             GraphicsState st = null;
-            if (s.Alpha < 0.99f || floating)
+            bool pressed = !floating && pressShown != null && s.Key == pressShown && Math.Abs(press) > 0.001f;
+            if (s.Alpha < 0.99f || floating || pressed)
             {
                 st = g.Save();
                 float k = floating ? 1.06f : 0.85f + 0.15f * s.Alpha;
+                if (pressed) k *= 1f - 0.04f * press;
                 float cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f;
                 g.TranslateTransform(cx, cy);
                 g.ScaleTransform(k, k);
@@ -1949,12 +2447,35 @@ namespace StayBar
             }
             if (s.Kind == SlotKind.Widget)
             {
-                if (floating && !s.W.Bare) Gfx.Tile(g, U.Tile(r), U.Radius, U.P, U.Accent, 1f, dragOff ? 0.5f : 1f);
+                float hv = HoverAmount(s.Key);
+                // hover lifts the tile and its content together (DESIGN.md elevation 2)
+                GraphicsState lifted = null;
+                if (!floating && hv > 0.001f && !editMode)
+                {
+                    lifted = g.Save();
+                    g.TranslateTransform(0, -U.F(1f) * hv);
+                }
+                if (floating && !s.W.Bare) Gfx.Tile(g, U.Tile(r), IslandRadius(U.Tile(r).Height), U.P, U.Accent, 1f, dragOff ? 0.5f : 1f);
+                else if (!s.W.Bare && hv > 0.01f && !editMode)
+                {
+                    // hover: a soft cell of light under the widget (no outline), a hair brighter at the top
+                    RectangleF cell = RectangleF.Inflate(U.Tile(r), -U.F(1), -U.F(1));
+                    float crad = Math.Max(U.F(6), IslandRadius(cell.Height) - U.F(1));
+                    float k = Math.Min(1f, hv);
+                    using (GraphicsPath cp = Gfx.RoundPath(cell, crad))
+                    {
+                        using (var b = new SolidBrush(Color.FromArgb((int)(Math.Min(255, U.P.Hover.A * 2.2f) * k), U.P.Hover))) g.FillPath(b, cp);
+                        if (!U.P.Light)
+                            using (var lb = new LinearGradientBrush(new RectangleF(cell.X, cell.Y - 1, cell.Width, cell.Height + 2), Color.FromArgb((int)(60 * k), 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                            using (var pen = new Pen(lb, 1f)) g.DrawPath(pen, cp);
+                    }
+                }
                 Point m = mouse;
                 if (!r.Contains(m) || dragging) m = new Point(-1, -1);
-                s.W.Paint(g, r, U, m, HoverAmount(s.Key));
+                if ((Gfx.BenchFlags & 16) == 0) s.W.Paint(g, r, U, m, hv);
+                if (lifted != null) g.Restore(lifted);
             }
-            else DrawApp(g, r, s, active, floating);
+            else if ((Gfx.BenchFlags & 32) == 0) DrawApp(g, r, s, active, floating);
             if (floating && dragOff)
             {
                 var badge = new RectangleF(r.Right - S(18), r.Y + S(4), S(16), S(16));
@@ -1987,9 +2508,34 @@ namespace StayBar
             var inner = new RectangleF(full.X + S(2), r.Y + S(Config.IsDock ? 5 : 7), full.Width - S(4), r.Height - S(Config.IsDock ? 10 : 14));
             if (label)
                 Gfx.TextIn(g, LabelOf(grp), U.Small, isActive ? U.Ink : U.Dim, new RectangleF(r.Right - S(4), r.Y, full.Right - r.Right - S(2), r.Height), Gfx.Left);
-            if (isActive || hover > 0.01f)
-                Theme.FillRound(g, inner, Math.Max(S(6), U.Radius * 0.75f), p.Light ? Color.FromArgb((isActive ? 22 : 0) + (int)(14 * hover), 0, 0, 0)
-                                                                                 : Color.FromArgb((isActive ? 30 : 0) + (int)(20 * hover), 255, 255, 255));
+            float hv = Math.Max(0f, Math.Min(1f, hover));
+            float cellRad = Math.Max(S(6), U.Radius * 0.75f);
+            if (isActive && !floating)
+            {
+                // the active app: a soft pool of accent light under the icon
+                float gw = Math.Min(inner.Width * 1.05f, S(Config.IconSize) * 1.6f), gh = inner.Height * 0.62f;
+                var gr = new RectangleF(inner.X + (inner.Width - gw) / 2f, inner.Bottom - gh * 0.72f, gw, gh);
+                using (var path = new GraphicsPath())
+                {
+                    path.AddEllipse(gr);
+                    using (var pb = new PathGradientBrush(path))
+                    {
+                        pb.CenterColor = Color.FromArgb(p.Glow ? 120 : p.Light ? 60 : 84, U.Accent);
+                        pb.SurroundColors = new[] { Color.FromArgb(0, U.Accent) };
+                        g.FillPath(pb, path);
+                    }
+                }
+                Theme.FillRound(g, inner, cellRad, p.Light ? Color.FromArgb(14, 0, 0, 0) : Color.FromArgb(14, 255, 255, 255));
+            }
+            if (hv > 0.01f)
+            {
+                // hover: a light glass cell with a rim catching the light on top
+                Theme.FillRound(g, inner, cellRad, Color.FromArgb((int)(p.Hover.A * 1.4f * hv), p.Hover));
+                if (!p.Light)
+                    using (var lb = new LinearGradientBrush(new RectangleF(inner.X, inner.Y - 1, inner.Width, inner.Height + 2), Color.FromArgb((int)(46 * hv), 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                    using (var pen = new Pen(lb, 1f))
+                    using (GraphicsPath rp = Gfx.RoundPath(RectangleF.Inflate(inner, -0.5f, -0.5f), cellRad)) g.DrawPath(pen, rp);
+            }
 
             float scale = floating ? 1.1f : MagnifyScale(r);
             float ic = Math.Min(S(Config.IconSize) * scale, r.Height - S(8));
@@ -2013,7 +2559,7 @@ namespace StayBar
             {
                 double age = (DateTime.UtcNow - flashAt).TotalSeconds;
                 float pulse = age < 6 ? (float)(0.5 + 0.5 * Math.Sin(age * Math.PI * 2)) : 0.35f;
-                Color warm = Color.FromArgb(251, 146, 60);
+                Color warm = Gfx.Warn;
                 for (int i = 3; i >= 1; i--)
                 {
                     float grow = S(2) * i * (0.6f + pulse);
@@ -2031,17 +2577,20 @@ namespace StayBar
 
             if (grp.Windows.Count > 0 && !floating)
             {
-                float ih = Math.Max(2f, S(3));
-                float iy = Config.IsDock ? r.Bottom - S(4) - ih : inner.Bottom - ih - S(1);
+                // running: one 4 px dot per window (up to 3); active: an accent pill
+                float ih = Math.Max(3f, S(4));
+                float iy = Config.IsDock ? r.Bottom - S(3) - ih : inner.Bottom - ih - S(1);
+                float rx = r.X + r.Width / 2f;   // the indicator stays put while the icon magnifies
                 if (isActive)
-                    Theme.FillRound(g, new RectangleF(cx - S(8), iy, S(16), ih), ih / 2f, U.Accent);
+                    Theme.FillRound(g, new RectangleF(rx - S(7), iy, S(14), ih), ih / 2f, U.Accent);
                 else
                 {
                     int n = Math.Min(3, grp.Windows.Count);
-                    float dw = S(5), gap = S(3), total = n * dw + (n - 1) * gap;
-                    for (int i = 0; i < n; i++)
-                        Theme.FillRound(g, new RectangleF(cx - total / 2f + i * (dw + gap), iy, dw, ih), ih / 2f,
-                            wants ? Color.FromArgb(251, 146, 60) : Color.FromArgb(170, p.Ink));
+                    float dw = ih, gap = S(3), total = n * dw + (n - 1) * gap;
+                    Color dot = wants ? Gfx.Warn : Color.FromArgb(p.Light ? 150 : 190, p.InkDim);
+                    using (var b = new SolidBrush(dot))
+                        for (int i = 0; i < n; i++)
+                            g.FillEllipse(b, rx - total / 2f + i * (dw + gap), iy, dw, ih);
                 }
             }
         }
@@ -2067,8 +2616,7 @@ namespace StayBar
             Color[] colors = { Color.FromArgb(88, 101, 242), Color.FromArgb(46, 160, 67), Color.FromArgb(219, 97, 45),
                                Color.FromArgb(171, 71, 188), Color.FromArgb(0, 137, 123), Color.FromArgb(198, 40, 40) };
             Theme.FillRound(g, r, r.Width * 0.24f, colors[Math.Abs(hash % colors.Length)]);
-            using (var b = new SolidBrush(Color.White))
-                g.DrawString(n.Substring(0, 1).ToUpperInvariant(), Gfx.FontOf("Segoe UI Semibold", (float)Math.Round(r.Width * 0.5f)), b, r, Theme.Center);
+            Gfx.TextIn(g, n.Substring(0, 1).ToUpperInvariant(), Gfx.FontOf("Segoe UI Semibold", (float)Math.Round(r.Width * 0.5f)), Color.White, r, Theme.Center);
         }
 
         // Preview image for --selftest (fake wallpaper behind it, since there is no real blur in a file).
@@ -2082,16 +2630,29 @@ namespace StayBar
             var bmp = new Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
             using (Graphics g = Graphics.FromImage(bmp))
             {
-                SelfTest.Wallpaper(g, new Rectangle(0, 0, W, H));
+                SelfTest.Wallpaper(g, new Rectangle(0, 0, W, H), IsLiquid && Config.Blur && GlassMode == "high");
                 var band = new Rectangle((W - w) / 2, H - h - MarginPx, w, h);
-                if (Config.Blur)
+                if (PreviewGlass != null) { PreviewGlass.Dispose(); PreviewGlass = null; }
+                PreviewLuma = -1;
+                if (Config.Blur && IsLiquid)
+                {
+                    // Liquid Glass: the same pipeline as on screen, over what is behind the bar in this picture
+                    Rectangle shp = ShapeRect(band.Size);
+                    shp.Offset(band.Location);
+                    float l;
+                    int att = (Config.Floating ? 0 : (AtTop ? 2 : 8)) | (shp.Left <= 0 ? 1 : 0) | (shp.Right >= W ? 4 : 0);
+                    PreviewGlass = LiquidGlass.FromImage(bmp, shp, LensRadius, att, out l);
+                    PreviewLuma = l;
+                    backLuma = l; backBright = l > 0.62f;
+                }
+                if (Config.Blur && !(IsLiquid && GlassMode == "high"))
                 {
                     // what the glass window shows (the dock's glass is clipped 1 px inside the shape)
-                    Color tint = Config.P.TintAt(Config.Darkness);
+                    Color tint = GlassTint();
                     g.SmoothingMode = SmoothingMode.AntiAlias;
                     Rectangle shape = ShapeRect(band.Size);
                     shape.Offset(band.Location);
-                    if (Config.IsDock) Theme.FillRound(g, RectangleF.Inflate(shape, -1, -1), DockRadius - 1, tint);
+                    if (Config.IsDock) using (var tb = new SolidBrush(tint)) using (GraphicsPath tp = Theme.Arcs(RectangleF.Inflate(shape, -1, -1), GlassRadius - 1)) g.FillPath(tb, tp);
                     else using (var b = new SolidBrush(tint)) g.FillRectangle(b, shape);
                 }
                 using (var layer = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
@@ -2111,6 +2672,7 @@ namespace StayBar
             if (key == hoverKey) return;
             hoverKey = key;
             hoverSince = DateTime.Now;
+            UpdateLiveTimer();
             noTipKey = null;
             if (tip != null && tip.Showing && key != tipFor) HideTip();
             if (!hoverTimer.Enabled) hoverTimer.Start();
@@ -2123,7 +2685,7 @@ namespace StayBar
             Point c = PointToClient(Cursor.Position);
             bool overBar = ShapeRect(ClientSize).Contains(c) && shown;
             bool overPreview = preview != null && preview.Showing && preview.Bounds.Contains(Cursor.Position);
-            if (!overBar && !overPreview && hoverKey != null && !dragging) { hoverKey = null; Animate(); }
+            if (!overBar && !overPreview && hoverKey != null && !dragging) { hoverKey = null; previewArmed = false; Animate(); }
 
             Slot s = hoverKey == null ? null : slots.FirstOrDefault(x => x.Key == hoverKey);
             double ms = (DateTime.Now - hoverSince).TotalMilliseconds;
@@ -2151,7 +2713,7 @@ namespace StayBar
             }
             if (ms < (quick ? 60 : 420)) return;
 
-            if (s.Kind == SlotKind.App && s.G.Windows.Count > 0 && Config.Previews && !s.G.IsFolder)
+            if (s.Kind == SlotKind.App && s.G.Windows.Count > 0 && Config.Previews && !s.G.IsFolder && (!Energy.Low || previewArmed))
             {
                 HideTip();
                 if (preview == null) preview = new PreviewWindow(this);
@@ -2161,7 +2723,12 @@ namespace StayBar
             if (preview != null && preview.Showing) HidePreview();
             string text = TipFor(s, c);
             if (text == null) { HideTip(); return; }
-            if (tip == null) tip = new TipWindow(U.Scale);
+            if (tip == null)
+            {
+                tip = new TipWindow(U.Scale);
+                // live glass grabs the screen just around the bar: keep the tooltip out of it
+                if (captureExcluded) try { Native.SetWindowDisplayAffinity(tip.Handle, Native.WDA_EXCLUDEFROMCAPTURE); } catch { }
+            }
             if (tipFor != s.Key || !tip.Showing || tip.Tag as string != text)
             {
                 tipFor = s.Key;
@@ -2185,6 +2752,9 @@ namespace StayBar
             if (tip != null && tip.Showing) tip.HideTip();
             tipFor = null;
         }
+
+        // Low energy: window previews only after a click on an app, until the mouse leaves the apps
+        bool previewArmed;
 
         void HidePreview()
         {
@@ -2254,11 +2824,13 @@ namespace StayBar
             }
             pressSlot = h;
             pressPoint = e.Location;
+            pressKey = h.Key; Animate();   // press: a quick spring down to 96 %
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
+            if (pressKey != null) { pressKey = null; Animate(); }
             if (sliderSlot != null) { sliderSlot = null; pressSlot = null; Invalidate(); return; }
             if (dragging) { EndDrag(); return; }
             if (editMode) { EditMouseUp(e); Invalidate(); return; }
@@ -2275,11 +2847,15 @@ namespace StayBar
                 if (e.Button == MouseButtons.Right && (!h.W.RightClickIsAction || (ModifierKeys & Keys.Shift) != 0))
                 {
                     // the widget's own menu (if any), plus "Widget settings…" and friends
+                    // the widget's own menu (folded into "More"), then Widget settings / Add another copy / Remove;
+                    // Shift = the long menu with the widget's items in full
                     menuWidget = h.W;
                     menuShown = false;
-                    if ((ModifierKeys & Keys.Shift) == 0) h.W.Click(this, h.Rect, e.Location, e.Button);
+                    menuLong = (ModifierKeys & Keys.Shift) != 0;
+                    if (!h.W.RightClickIsAction) h.W.Click(this, h.Rect, e.Location, e.Button);
                     if (!menuShown) ShowMenu(NewMenu(false), e.Location);
                     menuWidget = null;
+                    menuLong = false;
                     Invalidate();
                     return;
                 }
@@ -2612,9 +3188,10 @@ namespace StayBar
             foreach (Slot ph in slots.Where(s => s.Kind == SlotKind.Spacer && s.Item == null))
             {
                 RectangleF r = RectangleF.Inflate(U.Tile(ph.Rect), -S(1), -S(1));
-                using (var pen = new Pen(Color.FromArgb(150, acc), 1.4f))
+                using (var pen = new Pen(Color.FromArgb(130, acc), 1.2f))
                 {
                     pen.DashStyle = DashStyle.Dash;
+                    pen.DashPattern = new[] { 3f, 3f };
                     using (GraphicsPath p = Theme.Round(r, U.Radius)) g.DrawPath(pen, p);
                 }
                 Gfx.TextIn(g, Config.ZoneNames[ph.Zone], U.Tiny, U.Dim, r, Gfx.Mid);
@@ -2638,11 +3215,14 @@ namespace StayBar
                     using (var pen = new Pen(Color.FromArgb(200, acc), Math.Max(1.5f, S(2))))
                         g.DrawLine(pen, r.Right - S(3), r.Y + r.Height * 0.3f, r.Right - S(3), r.Bottom - r.Height * 0.3f);
                 }
-                Theme.StrokeRound(g, r, U.Radius + S(1), Color.FromArgb(150, acc), 1.4f);
+                Theme.StrokeRound(g, r, U.Radius + S(1), Color.FromArgb(120, acc), 1f);
+                // the remove badge: a small glass disc with a rim; red only under the mouse
                 RectangleF cb = CloseBox(kv.Value);
                 bool hot = cb.Contains(mouse);
-                using (var b = new SolidBrush(hot ? Color.FromArgb(250, 248, 90, 110) : Color.FromArgb(230, 239, 68, 68))) g.FillEllipse(b, cb);
-                Gfx.Glyph(g, "\uE711", U.GlyphTiny, Color.White, cb);
+                Color disc = hot ? Gfx.Bad : U.P.Light ? Color.FromArgb(245, 255, 255, 255) : Color.FromArgb(240, 44, 45, 50);
+                using (var b = new SolidBrush(disc)) g.FillEllipse(b, cb);
+                using (var pen = new Pen(U.P.Light ? Color.FromArgb(40, 0, 0, 0) : Color.FromArgb(70, 255, 255, 255), 1f)) g.DrawEllipse(pen, RectangleF.Inflate(cb, -0.5f, -0.5f));
+                Gfx.Glyph(g, "\uE711", U.GlyphTiny, hot ? Color.White : U.Ink, cb);
             }
         }
 
@@ -2782,6 +3362,14 @@ namespace StayBar
 
         public void ClickGroup(AppGroup g, bool fromBar)
         {
+            if (Energy.Low && g.Windows.Count > 1 && Config.Previews && fromBar && !previewArmed)
+            {
+                // Low energy: the first click on an app with several windows shows its previews
+                previewArmed = true;
+                Slot ps = slots.FirstOrDefault(x => x.Kind == SlotKind.App && x.G.Id == g.Id);
+                if (ps != null) { if (preview == null) preview = new PreviewWindow(this); HideTip(); preview.ShowFor(g, RectangleToScreen(ps.Rect)); }
+                return;
+            }
             if (g.IsFolder)
             {
                 Slot s = slots.FirstOrDefault(x => x.Kind == SlotKind.App && x.G.Id == g.Id);
@@ -2789,6 +3377,7 @@ namespace StayBar
                 ToggleFlyout("folder:" + g.Id, r, () => new FolderFlyout(this, g));
                 return;
             }
+            g.Windows.RemoveAll(x => !Native.IsWindow(x));   // a window closed since the last refresh would swallow the click
             if (g.Windows.Count == 0) { if (Win.Launch(g.LaunchPath)) StartBounce(g.Parent ?? g); return; }
             IntPtr active = fromBar ? downForeground : Native.GetForegroundWindow();
             if (active == IntPtr.Zero || active == hwnd || Win.IsOwn(active)) active = lastActive;
@@ -2850,19 +3439,32 @@ namespace StayBar
             m.ShowCheckMargin = checks;
             m.BackColor = Config.P.MenuBack;
             m.ForeColor = Config.P.Ink;
-            m.Font = new Font("Segoe UI", 9.5f);
-            m.Padding = new Padding(2, 4, 2, 4);
+            m.Font = new Font(Faces.Text, 9.5f);
+            m.Padding = new Padding(4, 6, 4, 6);
             m.Opened += delegate { menuOpen = true; HideTip(); HidePreview(); Native.SetDwm(m.Handle, 33, 2); };
             m.Closed += delegate { menuOpen = false; lastInside = DateTime.Now; BeginInvoke(new Action(m.Dispose)); };
             return m;
         }
 
-        public static ToolStripMenuItem Item(ContextMenuStrip m, string text, Action onClick)
+        public static ToolStripMenuItem Item(ContextMenuStrip m, string text, Action onClick) { return Item(m, text, null, onClick); }
+
+        // A menu row with a small icon from Icons (the glass menu draws it from Tag).
+        public static ToolStripMenuItem Item(ContextMenuStrip m, string text, string icon, Action onClick)
         {
             var it = new ToolStripMenuItem(text);
-            it.Padding = new Padding(4, 3, 4, 3);
+            it.Padding = new Padding(6, 4, 6, 4);
+            it.Tag = icon;
             it.Click += delegate { onClick(); };
             m.Items.Add(it);
+            return it;
+        }
+
+        static ToolStripMenuItem SubItem(ToolStripMenuItem parent, string text, string icon, Action onClick)
+        {
+            var it = new ToolStripMenuItem(text);
+            it.Tag = icon;
+            it.Click += delegate { onClick(); };
+            parent.DropDownItems.Add(it);
             return it;
         }
 
@@ -2870,20 +3472,62 @@ namespace StayBar
         {
             var it = new ToolStripMenuItem(text);
             it.Enabled = false;
-            it.Font = new Font("Segoe UI Semibold", 8.5f);
+            it.Font = new Font(Faces.Small, 8.5f);
             m.Items.Add(it);
         }
 
         Widget menuWidget;
         bool menuShown;
 
+        bool menuLong;   // Shift+right-click: the full menu, the widget's own items not folded into "More"
+
+        // A widget's menu: Widget settings, Add another copy, Remove. The widget's own items (if any)
+        // go into one "More" entry; Shift+right-click shows them all at the top instead.
         void AppendWidgetItems(ContextMenuStrip m, Widget w)
         {
+            var own = m.Items.Cast<ToolStripItem>().ToList();
+            if (!menuLong && own.Count > 0)
+            {
+                foreach (ToolStripItem it in own) m.Items.Remove(it);
+                var more = MoreItem(own, m.ShowCheckMargin);
+                WidgetRows(m, w);
+                m.Items.Add(new ToolStripSeparator());
+                m.Items.Add(more);
+                return;
+            }
             if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());
-            Item(m, "Widget settings…", () => OpenSettings("w:" + w.Key));
-            if (w.Multi) Item(m, "Add another " + w.Name.ToLowerInvariant(), () => AddCopy(w));
-            if (w is StackWidget) Item(m, "Split the stack", () => Unstack(w.Key));
-            Item(m, "Remove from the bar", () => RemoveFromBar(w.Key));
+            WidgetRows(m, w);
+        }
+
+        public void WidgetRows(ContextMenuStrip m, Widget w)
+        {
+            Item(m, "Change this widget", "gear", () => OpenSettings("w:" + w.Key));
+            if (w.Multi) Item(m, "Add another one", "copy", () => AddCopy(w));
+            if (w is StackWidget) Item(m, "Unstack", "stack", () => Unstack(w.Key));
+            Item(m, "Remove from the bar", "close", () => RemoveFromBar(w.Key));
+        }
+
+        // "More": a submenu holding the given items (trimmed of stray separators).
+        static ToolStripMenuItem MoreItem(List<ToolStripItem> items, bool checks)
+        {
+            var more = new ToolStripMenuItem("More options");
+            more.Padding = new Padding(6, 4, 6, 4);
+            more.Tag = "sliders";
+            var dd = (ToolStripDropDownMenu)more.DropDown;
+            dd.ShowImageMargin = false;
+            dd.ShowCheckMargin = checks || items.OfType<ToolStripMenuItem>().Any(i => i.Checked);
+            dd.BackColor = Config.P.MenuBack;
+            dd.Renderer = new DarkRenderer();
+            dd.Padding = new Padding(4, 6, 4, 6);
+            ToolStripItem last = null;
+            foreach (ToolStripItem it in items)
+            {
+                if (it is ToolStripSeparator && (last == null || last is ToolStripSeparator)) continue;
+                more.DropDownItems.Add(it);
+                last = it;
+            }
+            if (last is ToolStripSeparator) more.DropDownItems.Remove(last);
+            return more;
         }
 
         // Another copy of a widget, right after the first one.
@@ -2943,8 +3587,13 @@ namespace StayBar
         public void ShowMenu(ContextMenuStrip m, Point p)
         {
             if (menuWidget != null) { menuShown = true; AppendWidgetItems(m, menuWidget); menuWidget = null; }
-            Native.SetForegroundWindow(hwnd);   // so the menu closes when you click elsewhere
-            m.Show(this, p, AtTop ? ToolStripDropDownDirection.BelowRight : ToolStripDropDownDirection.AboveRight);
+            // shown in StayBar's glass (Menus.cs); it closes when you click anywhere else
+            menuOpen = true; HideTip(); HidePreview();
+            GlassMenu.Show(m, PointToScreen(p), !AtTop, U.Scale, delegate
+            {
+                menuOpen = false; lastInside = DateTime.Now;
+                BeginInvoke(new Action(m.Dispose));
+            });
         }
 
         void ShowAppMenu(AppGroup g, Point p)
@@ -2969,7 +3618,7 @@ namespace StayBar
             List<string[]> recent = Recent.For(g.ExePath, 7);
             if (recent.Count > 0)
             {
-                Label(m, "RECENT");
+                Label(m, "Recent files");
                 foreach (string[] r in recent)
                 {
                     string lnk = r[1];
@@ -2999,16 +3648,18 @@ namespace StayBar
                 }
             }
             if (m.Items.Count > 0 && !(m.Items[m.Items.Count - 1] is ToolStripSeparator)) m.Items.Add(new ToolStripSeparator());
+            ToolStripMenuItem openItem = null, pinItem = null, closeItem = null;
             if (!string.IsNullOrEmpty(g.LaunchPath))
-                Item(m, g.Windows.Count > 0 ? "Open new window" : "Open " + g.Name.Replace("&", "&&"), () => LaunchNew(g));
-            if (g.Pinned) Item(m, g.Parent != null ? "Move out of folder" : "Unpin from bar", () => Unpin(g.Of ?? g));
-            else if (!string.IsNullOrEmpty(g.LaunchPath)) Item(m, "Pin to bar", () => Pin(g.Of ?? g));
+                openItem = Item(m, g.Windows.Count > 0 ? "Open a new window" : "Open " + g.Name.Replace("&", "&&"), g.Windows.Count > 0 ? "plus" : "open", () => LaunchNew(g));
+            if (g.Pinned) pinItem = Item(m, g.Parent != null ? "Take out of the folder" : "Unpin from the bar", "pin", () => Unpin(g.Of ?? g));
+            else if (!string.IsNullOrEmpty(g.LaunchPath)) pinItem = Item(m, "Pin to the bar", "pin", () => Pin(g.Of ?? g));
             var look = new ToolStripMenuItem("Name and icon");
+            look.Tag = "pencil";
             look.DropDown.BackColor = Config.P.MenuBack;
             foreach (var pair in new[] { new KeyValuePair<string, Action>("Rename…", () => RenameApp(g)),
-                                          new KeyValuePair<string, Action>("Change icon…", () => ChangeAppIcon(g)),
-                                          new KeyValuePair<string, Action>("Reset name and icon", () => ResetAppLook(g)),
-                                          new KeyValuePair<string, Action>("Hide from the bar", () => HideApp(g)) })
+                                          new KeyValuePair<string, Action>("Change the icon…", () => ChangeAppIcon(g)),
+                                          new KeyValuePair<string, Action>("Go back to the original name and icon", () => ResetAppLook(g)),
+                                          new KeyValuePair<string, Action>("Don't show this app on the bar", () => HideApp(g)) })
             {
                 Action act = pair.Value;
                 var it = new ToolStripMenuItem(pair.Key);
@@ -3019,26 +3670,55 @@ namespace StayBar
             if (g.Windows.Count > 0)
             {
                 var wins = g.Windows.ToList();
-                Item(m, wins.Count > 1 ? "Close all windows" : "Close window", () =>
+                closeItem = Item(m, wins.Count > 1 ? "Close all " + wins.Count + " windows" : "Close the window", "close", () =>
                 {
                     foreach (IntPtr w in wins) Native.PostMessage(w, Native.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
                 });
             }
+            if ((ModifierKeys & Keys.Shift) == 0)
+            {
+                // the short menu: open, pin / unpin, close; recent files, the windows, name and icon under "More options"
+                var rest = m.Items.Cast<ToolStripItem>().Where(it => it != openItem && it != pinItem && it != closeItem).ToList();
+                foreach (ToolStripItem it in rest) m.Items.Remove(it);
+                // the "RECENT" label reads as a heading inside More
+                if (rest.Count > 0)
+                {
+                    m.Items.Add(new ToolStripSeparator());
+                    m.Items.Add(MoreItem(rest, false));
+                }
+            }
             ShowMenu(m, p);
         }
 
-        void ShowBarMenu(Point p)
+        // Right-click on empty bar space: a short menu, most used first; rarely used things sit in "More options".
+        // Shift+right-click opens the long menu with everything at the top level.
+        void ShowBarMenu(Point p) { ShowMenu(BarMenu((ModifierKeys & Keys.Shift) != 0), p); }
+
+        public ContextMenuStrip BarMenu(bool longMenu)
         {
             ContextMenuStrip m = NewMenu(true);
-            Item(m, "Settings\u2026", () => OpenSettings(null)).Font = new Font("Segoe UI Semibold", 9.5f);
-            Item(m, "Widget gallery\u2026", OpenGallery);
-            Item(m, "Search apps\u2026  (Alt+Space)", OpenLauncher);
+            Item(m, editMode ? "Done editing" : "Edit the bar", "pencil", ToggleEdit).Checked = editMode;
+            Item(m, "Add widgets", "plus", OpenGallery);
+            Item(m, "Hide the bar until I point at it", "eye-off", ToggleHide).Checked = Config.EdgeReveal;
+            if (CanUndo) Item(m, "Undo the last layout change", "undo", Undo);
+            // three groups: the bar itself / StayBar's settings / quitting
             m.Items.Add(new ToolStripSeparator());
-            Item(m, editMode ? "Done editing" : "Edit the bar\u2026  (Win+Alt+E)", ToggleEdit).Checked = editMode;
-            if (CanUndo) Item(m, "Undo layout change", Undo);
-            var hide = new ToolStripMenuItem("Hide the bar");
-            foreach (string[] hm in new[] { new[] { "always", "Never (always visible)" }, new[] { "fullscreen", "Only for fullscreen apps" },
-                                             new[] { "smart", "When a window touches it" }, new[] { "auto", "Auto-hide" } })
+            Item(m, "Settings", "gear", () => OpenSettings(null));
+            var more = new ToolStripMenuItem("More options");
+            more.Tag = "sliders";
+            var themes = SubItem(more, "Theme", "palette", () => { });
+            foreach (Palette pal in Palette.All)
+            {
+                Palette pp = pal;
+                var it = new ToolStripMenuItem(pal.Name);
+                it.Checked = Config.ThemeId == pal.Id;
+                it.Click += delegate { Config.ThemeId = pp.Id; ApplyConfig(); };
+                themes.DropDownItems.Add(it);
+            }
+            SubItem(more, Config.IsDock ? "Switch to the full-width bar" : "Switch to the floating dock", "tiles", () => { Config.Style = Config.IsDock ? "tiles" : "dock"; ApplyConfig(); });
+            var hide = SubItem(more, "When to hide the bar", "eye", () => { });
+            foreach (string[] hm in new[] { new[] { "always", "Never, always show it" }, new[] { "fullscreen", "Only behind fullscreen games and videos" },
+                                             new[] { "smart", "When a window touches it" }, new[] { "auto", "Always, until I point at the edge" } })
             {
                 string mode = hm[0];
                 var it = new ToolStripMenuItem(hm[1]);
@@ -3046,10 +3726,7 @@ namespace StayBar
                 it.Click += delegate { Config.HideMode = mode; ApplyConfig(); };
                 hide.DropDownItems.Add(it);
             }
-            hide.DropDown.BackColor = Config.P.MenuBack;
-            m.Items.Add(hide);
-            Item(m, "Floating dock", () => { Config.Style = Config.IsDock ? "tiles" : "dock"; ApplyConfig(); }).Checked = Config.IsDock;
-            var prof = new ToolStripMenuItem("Profile");
+            var prof = SubItem(more, "Profiles", "person", () => { });
             string cur = Profiles.Current;
             foreach (string pn in Profiles.Names())
             {
@@ -3060,39 +3737,57 @@ namespace StayBar
                 prof.DropDownItems.Add(it);
             }
             if (prof.DropDownItems.Count > 0) prof.DropDownItems.Add(new ToolStripSeparator());
-            var saveAs = new ToolStripMenuItem("Save the current bar as a profile…");
+            var saveAs = new ToolStripMenuItem("Save this bar as a profile…");
             saveAs.Click += delegate
             {
                 string n = InputBox.Ask("Save profile", "Profile name:", cur.Length > 0 ? cur : "My profile", U.Scale);
-                if (!string.IsNullOrWhiteSpace(n)) { Profiles.SaveAs(n); ShowToast("Saved profile " + Profiles.Clean(n), "Switch with Win+Alt+P or from this menu."); }
+                if (!string.IsNullOrWhiteSpace(n)) { Profiles.SaveAs(n); ShowToast("Saved the profile " + Profiles.Clean(n), "Switch with Win+Alt+P or from this menu."); }
             };
             prof.DropDownItems.Add(saveAs);
-            var manage = new ToolStripMenuItem("Profiles and automations…");
+            var manage = new ToolStripMenuItem("Manage profiles…");
             manage.Click += delegate { OpenSettings("Profiles"); };
             prof.DropDownItems.Add(manage);
-            prof.DropDown.BackColor = Config.P.MenuBack;
-            m.Items.Add(prof);
-            var themes = new ToolStripMenuItem("Theme");
-            foreach (Palette pal in Palette.All)
+            more.DropDownItems.Add(new ToolStripSeparator());
+            SubItem(more, "Search apps  (Alt+Space)", "search", OpenLauncher);
+            SubItem(more, "Task Manager", "activity", () => Win.Launch("taskmgr.exe"));
+            SubItem(more, "Edit the pinned apps list", "pin", EditPins);
+            SubItem(more, "Restart StayBar", "refresh", Restart);
+            if (longMenu)
             {
-                Palette pp = pal;
-                var it = new ToolStripMenuItem(pal.Name);
-                it.Checked = Config.ThemeId == pal.Id;
-                it.Click += delegate { Config.ThemeId = pp.Id; ApplyConfig(); };
-                themes.DropDownItems.Add(it);
+                // the long menu: everything from "More options" at the top level
+                m.Items.Add(new ToolStripSeparator());
+                foreach (ToolStripItem it in more.DropDownItems.Cast<ToolStripItem>().ToList()) m.Items.Add(it);
             }
-            themes.DropDown.BackColor = Config.P.MenuBack;
-            m.Items.Add(themes);
+            else m.Items.Add(more);
             m.Items.Add(new ToolStripSeparator());
-            Item(m, "Task Manager", () => Win.Launch("taskmgr.exe"));
-            Item(m, "Edit pinned apps\u2026", EditPins);
-            m.Items.Add(new ToolStripSeparator());
-            Item(m, "Restart StayBar", Restart);
-            Item(m, "Quit (bring back the Windows taskbar)", Quit);
-            ShowMenu(m, p);
+            Item(m, "Quit StayBar", "power", Quit);
+            return m;
         }
 
         public void EditPins() { try { Process.Start("notepad.exe", "\"" + PinsFile + "\""); } catch { } }
+
+        // "Hide the bar" in one click: switches to the hiding mode you used last (auto-hide unless you picked
+        // smart), and back to the mode you had before. The bar returns when the mouse touches the screen edge;
+        // hide.reveal and hide.delay still set how fast.
+        public void ToggleHide()
+        {
+            if (Config.EdgeReveal)
+            {
+                string back = Settings.Get("hide.off", "fullscreen");
+                if (back != "always" && back != "fullscreen") back = "fullscreen";
+                Settings.Set("hide.on", Config.HideMode);
+                Config.HideMode = back;
+            }
+            else
+            {
+                string on = Settings.Get("hide.on", "auto");
+                if (on != "auto" && on != "smart") on = "auto";
+                Settings.Set("hide.off", Config.HideMode);
+                Config.HideMode = on;
+            }
+            ApplyConfig();
+            if (Config.EdgeReveal) ShowToast("The bar hides now", "Touch the " + (AtTop ? "top" : "bottom") + " edge of the screen to bring it back.");
+        }
 
         // ---------- windows we own ----------
 
@@ -3220,7 +3915,14 @@ namespace StayBar
             if (!e.Item.Selected || !e.Item.Enabled) return;
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             var r = new RectangleF(3, 1, e.Item.Width - 6, e.Item.Height - 2);
-            Theme.FillRound(e.Graphics, r, 4, Config.P.MenuSel);
+            Theme.FillRound(e.Graphics, r, 6, Config.P.MenuSel);
+            if (!Config.P.Light) Theme.StrokeRound(e.Graphics, RectangleF.Inflate(r, -0.5f, -0.5f), 6, Color.FromArgb(22, 255, 255, 255), 1f);
+        }
+
+        protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+        {
+            int y = e.Item.Height / 2;
+            using (var pen = new Pen(Config.P.MenuLine)) e.Graphics.DrawLine(pen, 10, y, e.Item.Width - 10, y);
         }
 
         protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)

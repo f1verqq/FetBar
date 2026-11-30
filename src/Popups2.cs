@@ -13,13 +13,32 @@ namespace StayBar
     // A text field that matches the note flyout's field.
     static class FlyoutField
     {
-        public static Color Back(Palette p) { return p.Light ? Color.FromArgb(250, 250, 252) : Color.FromArgb(30, 30, 36); }
+        // The field is a text box, which can't be see-through, so its colour is worked out from the glass it sits
+        // on (the theme's tint over the wallpaper's average) and lifted a little, like an input well on iOS.
+        // A fixed near-black used to sit on the glass as a dark slab.
+        public static Color Back(Palette p)
+        {
+            Color under = WallpaperColor.Average.HasValue ? WallpaperColor.Average.Value : Color.FromArgb(46, 56, 78);
+            Color t = p.TintAt(Config.Darkness);
+            float a = Math.Min(1f, t.A / 255f + 0.15f);
+            Color glass = Color.FromArgb((int)(t.R * a + under.R * (1 - a)), (int)(t.G * a + under.G * (1 - a)), (int)(t.B * a + under.B * (1 - a)));
+            return p.Light ? Theme.Lighten(glass, 0.6f) : Theme.Lighten(glass, 0.08f);
+        }
+
+        // The well around a field: its colour and a hairline that is brighter along the top.
+        public static void Well(Graphics g, RectangleF r, float rad, Palette p)
+        {
+            Theme.FillRound(g, r, rad, Back(p));
+            using (var lb = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2), Color.FromArgb(p.Light ? 40 : 46, p.Light ? Color.Black : Color.White), Color.FromArgb(p.Light ? 18 : 12, p.Light ? Color.Black : Color.White), 90f))
+            using (var pen = new Pen(lb, 1f))
+            using (GraphicsPath gp = Theme.Round(r, rad)) g.DrawPath(pen, gp);
+        }
 
         public static TextBox Make(Flyout f, Palette p, float sc, Rectangle bounds)
         {
             var box = new TextBox();
             box.BorderStyle = BorderStyle.None;
-            box.Font = new Font("Segoe UI", 13f * sc, GraphicsUnit.Pixel);
+            box.Font = new Font(Faces.Text, Gfx.Px(13f * sc), GraphicsUnit.Pixel);
             box.BackColor = Back(p);
             box.ForeColor = p.Ink;
             box.SetBounds(bounds.X, bounds.Y, bounds.Width, bounds.Height);
@@ -56,7 +75,7 @@ namespace StayBar
         protected override void PaintContent(Graphics g, Size s)
         {
             Header(g, "To do", Todo.Open + " left", S(16));
-            Theme.FillRound(g, new RectangleF(S(14), S(50), s.Width - S(28), S(38)), S(10), FlyoutField.Back(P));
+            FlyoutField.Well(g, new RectangleF(S(14), S(50), s.Width - S(28), S(38)), S(10), P);
             var items = Todo.Items;
             var fmt = Theme.MakeFormat(StringAlignment.Near);
             for (int v = 0; v < Rows && scroll + v < items.Count; v++)
@@ -151,7 +170,7 @@ namespace StayBar
                     else using (var pen = new Pen(Color.FromArgb(Hot(dr) ? 200 : day == DateTime.Today ? 150 : 60, Ink), 1.4f)) g.DrawEllipse(pen, dr.X + 0.7f, dr.Y + 0.7f, dr.Width - 1.4f, dr.Height - 1.4f);
                 }
             }
-            Theme.FillRound(g, new RectangleF(S(14), s.Height - S(52), s.Width - S(28), S(38)), S(10), FlyoutField.Back(P));
+            FlyoutField.Well(g, new RectangleF(S(14), s.Height - S(52), s.Width - S(28), S(38)), S(10), P);
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
@@ -172,6 +191,7 @@ namespace StayBar
     class EventsFlyout : Flyout
     {
         readonly List<CalEvent> events;
+        Ui ui;
 
         public EventsFlyout(float sc, List<CalEvent> events) : base(sc)
         {
@@ -189,9 +209,11 @@ namespace StayBar
                 CalEvent e = events[i];
                 var row = new RectangleF(S(10), S(52) + i * S(48), s.Width - S(20), S(46));
                 Theme.FillRound(g, row, S(8), P.Light ? Color.FromArgb(8, 0, 0, 0) : Color.FromArgb(10, 255, 255, 255));
-                Theme.FillRound(g, new RectangleF(row.X + S(10), row.Y + S(10), S(4), row.Height - S(20)), S(2), Accent);
-                Gfx.TextIn(g, e.Title, FText, Ink, new RectangleF(row.X + S(24), row.Y + S(4), row.Width - S(34), S(22)), fmt);
-                Gfx.TextIn(g, IcsWidget.When(e) + (e.Location.Length > 0 ? "  ·  " + e.Location : ""), FTiny, Dim, new RectangleF(row.X + S(24), row.Y + S(24), row.Width - S(34), S(18)), fmt);
+                // the event's day as a small calendar page, then what and when
+                var page = new RectangleF(row.X + S(8), row.Y + S(6), S(30), row.Height - S(12));
+                Viz.CalendarPage(g, page, e.Start.ToString("ddd", System.Globalization.CultureInfo.CurrentCulture), e.Start.Day.ToString(), ui ?? (ui = Ui.Make(Sc)));
+                Gfx.TextIn(g, e.Title, FText, Ink, new RectangleF(row.X + S(48), row.Y + S(4), row.Width - S(58), S(22)), fmt);
+                Gfx.TextIn(g, IcsWidget.When(e) + (e.Location.Length > 0 ? "  ·  " + e.Location : ""), FTiny, IcsWidget.When(e) == "Now" ? Accent : Dim, new RectangleF(row.X + S(48), row.Y + S(24), row.Width - S(58), S(18)), fmt);
             }
         }
     }
@@ -246,7 +268,7 @@ namespace StayBar
             }
             HotFill(g, swap, S(8));
             Gfx.Glyph(g, "\uE8AB", FGlyph, Dim, swap);
-            Theme.FillRound(g, new RectangleF(S(14), S(90), s.Width - S(28), S(38)), S(10), FlyoutField.Back(P));
+            FlyoutField.Well(g, new RectangleF(S(14), S(90), s.Width - S(28), S(38)), S(10), P);
             Gfx.TextIn(g, result, FText, busy ? Dim : Ink, new RectangleF(S(18), S(140), s.Width - S(36), s.Height - S(170)), Theme.MakeFormat(StringAlignment.Near));
             if (result.Length > 0 && !busy) Gfx.TextIn(g, "Click the text to copy it", FTiny, Faint, new RectangleF(S(18), s.Height - S(28), s.Width - S(36), S(18)), Theme.MakeFormat(StringAlignment.Near));
         }
@@ -350,7 +372,7 @@ namespace StayBar
                 else HotFill(g, tabs[i], S(7));
                 Gfx.TextIn(g, Kinds[i], FTiny, Kinds[i] == kind ? Ink : Dim, tabs[i], Gfx.Mid);
             }
-            Theme.FillRound(g, new RectangleF(S(14), S(98), s.Width - S(28), S(38)), S(10), FlyoutField.Back(P));
+            FlyoutField.Well(g, new RectangleF(S(14), S(98), s.Width - S(28), S(38)), S(10), P);
             fromR = new RectangleF(S(14), S(146), S(160), S(32));
             swap = new RectangleF(S(186), S(146), S(48), S(32));
             toR = new RectangleF(S(246), S(146), S(160), S(32));
@@ -427,7 +449,7 @@ namespace StayBar
         protected override void PaintContent(Graphics g, Size s)
         {
             Header(g, "Calculator", null, S(16));
-            Theme.FillRound(g, new RectangleF(S(14), S(50), s.Width - S(28), S(38)), S(10), FlyoutField.Back(P));
+            FlyoutField.Well(g, new RectangleF(S(14), S(50), s.Width - S(28), S(38)), S(10), P);
             Gfx.TextIn(g, preview, FTitle, Accent, new RectangleF(S(18), S(96), s.Width - S(36), S(30)), Theme.MakeFormat(StringAlignment.Near));
             for (int i = 0; i < history.Count; i++)
                 Gfx.TextIn(g, history[i], FSmall, Dim, new RectangleF(S(18), S(132) + i * S(22), s.Width - S(36), S(20)), Theme.MakeFormat(StringAlignment.Near));
@@ -605,7 +627,7 @@ namespace StayBar
                 using (var pen = new Pen(Color.White, 1.5f)) g.DrawRectangle(pen, r.X + cell * 5, r.Y + cell * 5, cell, cell);
                 var sw = new RectangleF(S(10), r.Bottom + S(8), S(22), S(22));
                 Theme.FillRound(g, sw, S(5), color);
-                using (var f = new Font("Segoe UI Semibold", 12.5f * Sc, GraphicsUnit.Pixel))
+                using (var f = new Font("Segoe UI Semibold", Gfx.Px(12.5f * Sc), GraphicsUnit.Pixel))
                     Gfx.TextIn(g, "#" + Config.Hex(color), f, Ink, new RectangleF(sw.Right + S(8), sw.Y, s.Width - sw.Right - S(14), sw.Height), Gfx.Left);
             }
         }

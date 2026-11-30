@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -11,26 +12,35 @@ using System.Windows.Forms;
 namespace StayBar
 {
     // A widget that cycles through a few lines (several coins, rates or headlines).
-    abstract class RotatingWidget : Widget
+    abstract partial class RotatingWidget : Widget
     {
         protected RotatingWidget(string id, string name, string cat, string glyph, string desc) : base(id, name, cat, glyph, desc) { }
         protected int Pick(int count) { return count <= 1 ? 0 : (int)((DateTime.UtcNow.Ticks / TimeSpan.TicksPerSecond / 6) % count); }
         protected static string Pct(double v) { return (v >= 0 ? "+" : "−") + Math.Abs(v).ToString("0.0", CultureInfo.CurrentCulture) + "%"; }
-        protected static Color Trend(double v, Ui u) { return v > 0.05 ? Color.FromArgb(74, 222, 128) : v < -0.05 ? Color.FromArgb(251, 113, 133) : u.Dim; }
+        protected static Color Trend(double v, Ui u) { return v > 0.05 ? Gfx.Good : v < -0.05 ? Gfx.Bad : u.Dim; }
 
-        // glyph, caption (with a colored change), big value
-        protected void QuoteTile(Graphics g, Rectangle r, Ui u, string glyph, string caption, double change, bool showChange, string value)
+        // A ticker: the symbol in a well, the price in the figure face, the change as a tinted chip,
+        // and page dots when it cycles through several. Compact: the price alone.
+        protected void QuoteTile(Graphics g, Rectangle r, Ui u, string glyph, string caption, double change, bool showChange, string value, int index, int count, string period = null)
         {
             RectangleF t = u.Tile(r);
-            float gs = u.F(26);
+            int tier = Tier(r, u);
+            float gs = Math.Min(t.Height - u.F(12), u.F(26));
             var gr = new RectangleF(t.X + u.F(8), t.Y + (t.Height - gs) / 2f, gs, gs);
-            Gfx.Glyph(g, glyph, u.Glyph, u.Accent, gr);
-            float x = gr.Right + u.F(6), w = t.Right - x - u.F(8);
-            float th = u.Tiny.GetHeight(), nh = u.Title.GetHeight();
-            float y = t.Y + (t.Height - th - nh) / 2f;
-            Gfx.TextIn(g, caption, u.Tiny, u.Dim, new RectangleF(x, y, w, th), Gfx.Left);
-            if (showChange) Gfx.TextIn(g, Pct(change), u.Tiny, Trend(change, u), new RectangleF(x, y, w, th), Gfx.Right);
-            Gfx.TextIn(g, value, u.Title, u.Ink, new RectangleF(x, y + th * 0.95f, w, nh), Gfx.Left);
+            Viz.Well(g, gr, u, Color.Empty);
+            string sym = caption.Length <= 4 && !caption.Contains(" ") ? caption : null;
+            if (sym != null) Gfx.TextIn(g, sym.Length > 3 ? sym.Substring(0, 3) : sym, Gfx.FontOf(Faces.FigSemi, gs * (sym.Length > 2 ? 0.3f : 0.36f)), u.Ink, gr, Gfx.Mid);
+            else Gfx.Glyph(g, glyph, u.GlyphSmall, u.Ink, gr);
+            float x = gr.Right + u.F(8), w = t.Right - x - u.F(10);
+            bool cap = tier > 0;
+            float th = cap ? u.Tiny.GetHeight() : 0, nh = u.Fig.GetHeight();
+            float y = t.Y + (t.Height - th - nh) / 2f - (count > 1 && tier > 0 ? u.F(2) : 0);
+            // the symbol already sits in the well, so the caption says what the change is over
+            if (cap) Gfx.TextIn(g, sym != null && period != null ? period : caption, u.Tiny, u.Dim, new RectangleF(x, y, w, th), Gfx.Left);
+            float chipW = 0;
+            if (showChange && tier > 0) chipW = Viz.Chip(g, Pct(change), t.Right - u.F(8), y + th * 0.9f + nh / 2f, Trend(change, u), u) + u.F(4);
+            Gfx.TextIn(g, value, u.Fig, u.Ink, new RectangleF(x, y + th * 0.9f, w - chipW, nh), Gfx.Left);
+            if (tier > 0) Viz.PageDots(g, x + Math.Min(w, u.F(60)) / 2f, t.Bottom - u.F(5), count, index, u);
         }
 
         public override bool Live { get { return true; } }
@@ -39,11 +49,10 @@ namespace StayBar
     // ==================================================================
     // Info
     // ==================================================================
-    class CryptoWidget : RotatingWidget
+    partial class CryptoWidget : RotatingWidget
     {
         public CryptoWidget() : base("crypto", "Crypto prices", "Info", "\uE8C7", "Bitcoin, Ethereum and more, with the 24-hour change (CoinGecko, free).") { }
         public override bool Multi { get { return true; } }
-        public override int Width(Ui u) { return u.FI(140); }
         string Coins { get { return Opt("coins", "bitcoin,ethereum").ToLowerInvariant().Replace(" ", ""); } }
         string Cur { get { return Opt("currency", "eur").ToLowerInvariant(); } }
 
@@ -73,13 +82,6 @@ namespace StayBar
 
         public override string LineText(Ui u) { var d = Data; if (d.Count == 0) return "Crypto"; var q = d[Pick(d.Count)]; return q.Symbol + " " + Money(q.Price, Cur); }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            var d = Data;
-            if (d.Count == 0) { InfoTile(g, r, u, "\uE8C7", u.Dim, "Crypto", LastError ?? "Loading…", null); return; }
-            Quote q = d[Pick(d.Count)];
-            QuoteTile(g, r, u, "\uE8C7", q.Symbol, q.Change, true, Money(q.Price, Cur));
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -97,11 +99,10 @@ namespace StayBar
         }
     }
 
-    class CurrencyWidget : RotatingWidget
+    partial class CurrencyWidget : RotatingWidget
     {
         public CurrencyWidget() : base("currency", "Exchange rates", "Info", "\uE8C7", "Currency rates from the European Central Bank (frankfurter.app, free).") { }
         public override bool Multi { get { return true; } }
-        public override int Width(Ui u) { return u.FI(140); }
         string Base { get { return Opt("base", "EUR").ToUpperInvariant(); } }
         string[] Symbols { get { return Opt("symbols", "USD,GBP,UAH").ToUpperInvariant().Split(',').Select(s => s.Trim()).Where(s => s.Length == 3).ToArray(); } }
 
@@ -123,16 +124,6 @@ namespace StayBar
             return "1 " + Base + " = " + v.ToString("0.####", CultureInfo.CurrentCulture) + " " + sym;
         }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            var rates = Rates.For(Base);
-            string[] s = Symbols;
-            if (rates == null || s.Length == 0) { InfoTile(g, r, u, "\uE8C7", u.Dim, "Exchange rates", LastError ?? "Loading…", null); return; }
-            string sym = s[Pick(s.Length)];
-            double v;
-            if (!rates.TryGetValue(sym, out v)) { InfoTile(g, r, u, "\uE8C7", u.Dim, sym, "Not available", u.Bold); return; }
-            QuoteTile(g, r, u, "\uE8C7", "1 " + Base, 0, false, v.ToString(v >= 100 ? "0.0" : v >= 10 ? "0.00" : "0.0000", CultureInfo.CurrentCulture) + " " + sym);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -151,11 +142,10 @@ namespace StayBar
         }
     }
 
-    class StocksWidget : RotatingWidget
+    partial class StocksWidget : RotatingWidget
     {
         public StocksWidget() : base("stocks", "Stocks", "Info", "\uE9D2", "Stock prices and today's change (Yahoo Finance's public data; delayed).") { }
         public override bool Multi { get { return true; } }
-        public override int Width(Ui u) { return u.FI(132); }
         string Symbols { get { return Opt("symbols", "AAPL,MSFT").ToUpperInvariant().Replace(" ", ""); } }
 
         public override void Tick(BarForm bar)
@@ -177,13 +167,6 @@ namespace StayBar
 
         public override string LineText(Ui u) { var d = Data; if (d.Count == 0) return "Stocks"; var q = d[Pick(d.Count)]; return q.Symbol + " " + q.Price.ToString("0.00", CultureInfo.CurrentCulture); }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            var d = Data;
-            if (d.Count == 0) { InfoTile(g, r, u, "\uE9D2", u.Dim, "Stocks", LastError ?? "Loading…", null); return; }
-            Quote q = d[Pick(d.Count)];
-            QuoteTile(g, r, u, "\uE9D2", q.Symbol, q.Change, true, q.Price.ToString(q.Price >= 1000 ? "#,0.0" : "0.00", CultureInfo.CurrentCulture));
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -198,11 +181,10 @@ namespace StayBar
         }
     }
 
-    class AirQualityWidget : Widget
+    partial class AirQualityWidget : Widget
     {
         public AirQualityWidget() : base("air", "Air quality", "Time & weather", "\uE9CA", "The European air quality index and PM2.5 for your weather city (Open-Meteo).") { }
         public override bool HasLabel { get { return true; } }
-        public override int Width(Ui u) { return u.FI(128); }
         double[] data;
 
         public override void Tick(BarForm bar)
@@ -215,16 +197,10 @@ namespace StayBar
         double[] Data { get { return Svc.Demo ? new double[] { 23, 6.1, 11 } : data; } }
 
         static string Level(double aqi) { return aqi < 20 ? "Good" : aqi < 40 ? "Fair" : aqi < 60 ? "Moderate" : aqi < 80 ? "Poor" : aqi < 100 ? "Very poor" : "Extremely poor"; }
-        static Color LevelColor(double aqi) { return aqi < 20 ? Color.FromArgb(74, 222, 128) : aqi < 40 ? Color.FromArgb(163, 230, 53) : aqi < 60 ? Color.FromArgb(250, 204, 21) : aqi < 80 ? Color.FromArgb(251, 146, 60) : Color.FromArgb(251, 113, 133); }
+        static Color LevelColor(double aqi) { return aqi < 20 ? Gfx.Good : aqi < 40 ? Color.FromArgb(170, 214, 80) : aqi < 60 ? Color.FromArgb(240, 200, 70) : aqi < 80 ? Gfx.Warn : Gfx.Bad; }
 
         public override string LineText(Ui u) { var d = Data; return d == null ? "AQI …" : "AQI " + (int)d[0] + " " + Level(d[0]); }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            var d = Data;
-            if (d == null) { double a, b; string n; InfoTile(g, r, u, "\uE9CA", u.Dim, "Air quality", Geo.Get(out a, out b, out n) ? (LastError ?? "Loading…") : "Set a city", null); return; }
-            InfoTile(g, r, u, "\uE9CA", LevelColor(d[0]), "Air · " + Level(d[0]), "AQI " + (int)Math.Round(d[0]), null);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -233,12 +209,10 @@ namespace StayBar
         }
     }
 
-    class RssWidget : RotatingWidget
+    partial class RssWidget : RotatingWidget
     {
         public RssWidget() : base("rss", "Headlines", "Info", "\uE8A1", "Headlines from news feeds you choose (RSS or Atom). Click one to read it.") { }
         public override bool Multi { get { return true; } }
-        public override int Width(Ui u) { return u.FI(230); }
-        public override int CompactWidth(Ui u) { return u.FI(150); }
         const string DefaultFeeds = "https://feeds.bbci.co.uk/news/world/rss.xml, https://news.ycombinator.com/rss";
         string[] Feeds { get { return Opt("feeds", DefaultFeeds).Split(new[] { ',', ' ', '\n' }, StringSplitOptions.RemoveEmptyEntries).Where(s => s.StartsWith("http")).ToArray(); } }
 
@@ -263,13 +237,6 @@ namespace StayBar
         int Index { get { int n = Data.Count; return n == 0 ? 0 : (int)((DateTime.UtcNow.Ticks / TimeSpan.TicksPerSecond / 8) % n); } }
         public override string LineText(Ui u) { var d = Data; return d.Count == 0 ? "Headlines" : d[Index].Key; }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            var d = Data;
-            if (d.Count == 0) { InfoTile(g, r, u, "\uE8A1", u.Dim, "Headlines", LastError ?? "Loading…", u.Bold); return; }
-            int i = Index;
-            InfoTile(g, r, u, "\uE8A1", u.Accent, "Headlines · " + (i + 1) + "/" + d.Count, d[i].Key, u.Bold);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p) { var d = Data; return d.Count == 0 ? "Headlines" : d[Index].Key + "\nClick to read it; right-click for the latest headlines"; }
 
@@ -299,21 +266,14 @@ namespace StayBar
     // ==================================================================
     // Dev
     // ==================================================================
-    class ClaudeWidget : Widget
+    partial class ClaudeWidget : Widget
     {
         public ClaudeWidget() : base("claude", "Claude Code usage", "Dev", "\uE943", "Tokens and sessions today, read from Claude Code's local logs. Nothing is sent anywhere.") { }
-        public override string[] Styles { get { return new[] { "All tokens", "Without cache" }; } }
         public override bool HasLabel { get { return true; } }
-        public override int Width(Ui u) { return u.FI(142); }
         public override void Tick(BarForm bar) { PollEvery(60, false, ClaudeUsage.Poll); }
         long Tokens { get { return Style == "Without cache" ? ClaudeUsage.Input + ClaudeUsage.Output : ClaudeUsage.Total; } }
         public override string LineText(Ui u) { return ClaudeUsage.Short(Tokens) + " tokens"; }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            if (!ClaudeUsage.Found && !Svc.Demo) { InfoTile(g, r, u, "\uE943", u.Dim, "Claude Code", "Not found", null); return; }
-            InfoTile(g, r, u, "\uE943", u.Accent, "Today · " + ClaudeUsage.Sessions + " session" + (ClaudeUsage.Sessions == 1 ? "" : "s"), ClaudeUsage.Short(Tokens) + " tokens", null);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -323,12 +283,10 @@ namespace StayBar
         }
     }
 
-    class GitHubWidget : Widget
+    partial class GitHubWidget : Widget
     {
         public GitHubWidget() : base("github", "GitHub activity", "Dev", "\uE943", "Your public GitHub contribution calendar, the last few months.") { }
         public override bool Multi { get { return true; } }
-        public override int Width(Ui u) { return u.FI(184); }
-        public override int CompactWidth(Ui u) { return u.FI(120); }
         string User { get { return Opt("user", "").Trim(); } }
         SortedDictionary<DateTime, int> data;
 
@@ -354,26 +312,6 @@ namespace StayBar
 
         public override string LineText(Ui u) { var d = Data; return d == null ? "GitHub" : d.Where(kv => kv.Key > DateTime.Today.AddDays(-7)).Count(kv => kv.Value > 0) + "/7 days"; }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            var d = Data;
-            if (User.Length == 0 && !Svc.Demo) { InfoTile(g, r, u, "\uE943", u.Dim, "GitHub", "Set a username", u.Bold); return; }
-            if (d == null) { InfoTile(g, r, u, "\uE943", u.Dim, "GitHub · " + User, LastError ?? "Loading…", u.Bold); return; }
-            RectangleF t = u.Tile(r);
-            float cell = Math.Max(3f, (t.Height - u.F(12)) / 7f), gap = Math.Max(1f, cell * 0.22f), sq = cell - gap;
-            int weeks = Math.Max(4, (int)((t.Width - u.F(16)) / cell));
-            DateTime end = DateTime.Today, start = end.AddDays(-(int)end.DayOfWeek - 7 * (weeks - 1));
-            float x0 = t.X + (t.Width - weeks * cell + gap) / 2f, y0 = t.Y + (t.Height - 7 * cell + gap) / 2f;
-            for (int w = 0; w < weeks; w++)
-                for (int dd = 0; dd < 7; dd++)
-                {
-                    DateTime day = start.AddDays(w * 7 + dd);
-                    if (day > end) continue;
-                    int lv; d.TryGetValue(day, out lv);
-                    Color c = lv == 0 ? Color.FromArgb(u.P.Light ? 22 : 26, u.Ink) : Color.FromArgb(new[] { 0, 90, 140, 200, 255 }[Math.Min(4, lv)], u.Accent);
-                    Theme.FillRound(g, new RectangleF(x0 + w * cell, y0 + dd * cell, sq, sq), Math.Min(sq / 3f, u.F(1.5f)), c);
-                }
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -392,12 +330,10 @@ namespace StayBar
         public override void Options(IWidgetOptions o) { o.Text("GitHub username", "Public contributions only; no sign-in", "user", ""); }
     }
 
-    class DownloadWidget : Widget
+    partial class DownloadWidget : Widget
     {
         public DownloadWidget() : base("download", "Latest download", "Dev", "\uE896", "The newest file in Downloads. Click to open it, or drag it out of the bar.") { }
         public override bool HasLabel { get { return true; } }
-        public override int Width(Ui u) { return u.FI(176); }
-        public override int CompactWidth(Ui u) { return u.FI(120); }
         public override string LineText(Ui u) { string f = Downloads.Newest; return f == null ? "No downloads" : Path.GetFileName(f); }
 
         static string Ago(string f)
@@ -410,21 +346,6 @@ namespace StayBar
             catch { return ""; }
         }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            string f = Downloads.Newest;
-            if (f == null) { InfoTile(g, r, u, "\uE896", u.Dim, "Downloads", "Nothing yet", u.Bold); return; }
-            RectangleF t = u.Tile(r);
-            float is_ = Math.Min(t.Height - u.F(14), u.F(28));
-            var ir = new RectangleF(t.X + u.F(9), t.Y + (t.Height - is_) / 2f, is_, is_);
-            Bitmap icon = Svc.Demo ? null : u.Icon(f);
-            if (icon != null) g.DrawImage(icon, ir); else Gfx.Glyph(g, "\uE8A5", u.Glyph, u.Accent, ir);
-            float x = ir.Right + u.F(7), w = t.Right - x - u.F(8);
-            float th = ShowLabel ? u.Tiny.GetHeight() : 0, nh = u.Bold.GetHeight();
-            float y = t.Y + (t.Height - th - nh) / 2f;
-            if (ShowLabel) Gfx.TextIn(g, "Downloaded " + Ago(f), u.Tiny, u.Dim, new RectangleF(x, y, w, th), Gfx.Left);
-            Gfx.TextIn(g, Path.GetFileName(f), u.Bold, u.Ink, new RectangleF(x, y + th, w, nh), Gfx.Left);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p) { string f = Downloads.Newest; return f == null ? "Downloads is empty" : Path.GetFileName(f) + "\nClick to open; drag it out; right-click for more"; }
 
@@ -458,12 +379,11 @@ namespace StayBar
     // ==================================================================
     // Your own
     // ==================================================================
-    class CustomWidget : Widget
+    partial class CustomWidget : Widget
     {
         public CustomWidget() : base("custom", "Custom (script)", "Custom", "\uE756", "Runs a command or PowerShell line every so often and shows what it prints. Like a Rainmeter or Polybar module.") { }
         public override bool Multi { get { return true; } }
         public override bool HasLabel { get { return true; } }
-        public override int Width(Ui u) { return u.FI(Math.Max(60, Math.Min(400, OptInt("width", 150)))); }
         volatile string output;
 
         string Display { get { return Opt("display", "text"); } }
@@ -493,31 +413,6 @@ namespace StayBar
             }
         }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            string d = Display;
-            if (d == "meter")
-            {
-                RectangleF t = u.Tile(r);
-                double v;
-                var m = System.Text.RegularExpressions.Regex.Match(Out, @"-?\d+([.,]\d+)?");
-                double.TryParse(m.Success ? m.Value.Replace(',', '.') : "0", NumberStyles.Float, CultureInfo.InvariantCulture, out v);
-                float max = Math.Max(1, OptInt("max", 100));
-                float x = t.X + u.F(11), w = t.Width - u.F(22);
-                float th = ShowLabel ? u.Tiny.GetHeight() : 0, nh = u.Title.GetHeight(), mh = Math.Max(3f, u.F(5));
-                float y = t.Y + (t.Height - th - nh - mh - u.F(4)) / 2f;
-                if (ShowLabel) Gfx.TextIn(g, Label, u.Tiny, u.Dim, new RectangleF(x, y, w, th), Gfx.Left);
-                Gfx.TextIn(g, Out, u.Title, u.Ink, new RectangleF(x, y + th * 0.95f, w, nh), Gfx.Left);
-                Gfx.Meter(g, new RectangleF(x, y + th + nh + u.F(3), w, mh), (float)(100 * v / max), Gfx.Load((float)(100 * v / max), u.Accent), u.P.Track);
-                return;
-            }
-            if (d == "glyph") { InfoTile(g, r, u, GlyphOpt, u.Accent, Label, Out, u.Bold); return; }
-            RectangleF tt = u.Tile(r);
-            float tth = ShowLabel ? u.Tiny.GetHeight() : 0, tnh = u.Bold.GetHeight();
-            float ty = tt.Y + (tt.Height - tth - tnh) / 2f;
-            if (ShowLabel) Gfx.TextIn(g, Label, u.Tiny, u.Dim, new RectangleF(tt.X + u.F(11), ty, tt.Width - u.F(22), tth), Gfx.Left);
-            Gfx.TextIn(g, Out, u.Bold, u.Ink, new RectangleF(tt.X + u.F(11), ty + tth, tt.Width - u.F(22), tnh), Gfx.Left);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p) { return Label + ": " + Out + "\n" + Opt("command", "echo Hello"); }
 
@@ -537,7 +432,7 @@ namespace StayBar
         }
     }
 
-    class LaunchTileWidget : Widget
+    partial class LaunchTileWidget : Widget
     {
         public LaunchTileWidget() : base("launch", "Launcher tile", "Custom", "\uE8A7", "A tile that opens an app, a file, a folder or a website.") { }
         public override bool Multi { get { return true; } }
@@ -546,20 +441,8 @@ namespace StayBar
         string Target { get { return Opt("target", "https://www.wikipedia.org"); } }
         string Label { get { string l = Opt("label", ""); if (l.Length > 0) return l; string t = Target; if (t.Contains("://")) { try { return new Uri(t).Host.Replace("www.", ""); } catch { } } try { return Path.GetFileNameWithoutExtension(t.TrimEnd('\\')); } catch { return t; } } }
         bool Wide { get { return ShowLabel && Opt("label", "").Length > 0; } }
-        public override int Width(Ui u) { return Wide ? u.Cell + (int)Math.Min(u.F(140), Gfx.TW(Label, u.Bold) + u.F(14)) : u.Cell; }
         public override string LineText(Ui u) { return Label; }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            string t = Target;
-            var cell = new Rectangle(r.X, r.Y, u.Cell, r.Height);
-            float ic = u.S(Config.IconSize) * 0.86f;
-            var ir = new RectangleF(cell.X + (cell.Width - ic) / 2f, cell.Y + (cell.Height - ic) / 2f - u.S(1.5f) * hover, ic, ic);
-            Bitmap icon = t.Contains("://") || Svc.Demo ? null : u.Icon(t);
-            if (icon != null) g.DrawImage(icon, ir);
-            else Gfx.Glyph(g, t.Contains("://") ? "\uE774" : "\uE8A7", u.GlyphBig, u.Ink, new RectangleF(cell.X, cell.Y - u.S(1.5f) * hover, cell.Width, cell.Height));
-            if (Wide) Gfx.TextIn(g, Label, u.Bold, u.Ink, new RectangleF(cell.Right - u.F(4), r.Y, r.Right - cell.Right, r.Height), Gfx.Left);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p) { return Label + "\n" + Target; }
         public override void Click(BarForm bar, Rectangle r, Point p, MouseButtons b) { if (b == MouseButtons.Left) Win.Launch(Target); }

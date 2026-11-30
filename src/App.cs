@@ -28,6 +28,7 @@ namespace StayBar
         // 0 = quit, 2 = restart, 3 = crash, 4 = already running. Starts as 3: if the bar's window ever
         // goes away without Quit (or Windows signing out), the watchdog treats it as a crash and restarts it.
         public static int ExitCode = 3;
+        public static bool FirstRun;   // no settings.txt when the bar started: show the welcome
 
         public static string ExePath { get { return Assembly.GetExecutingAssembly().Location; } }
         public static string ExeDir { get { return Path.GetDirectoryName(ExePath); } }
@@ -133,6 +134,7 @@ namespace StayBar
                 {
                     Log(e.ExceptionObject.ToString());
                 };
+                FirstRun = !Settings.Exists;
                 Taskbar.Hide();
                 Bg.Start();
                 Application.Run(new BarForm(false));
@@ -228,6 +230,28 @@ namespace StayBar
                     if (kv.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && kv.Value.Length > 0)
                         res[kv.Key.Substring(prefix.Length)] = kv.Value;
                 return res;
+            }
+        }
+
+        // The whole file, for undo and backups.
+        public static Dictionary<string, string> All()
+        {
+            lock (gate) return new Dictionary<string, string>(Load(), StringComparer.OrdinalIgnoreCase);
+        }
+
+        public static bool Exists { get { return File.Exists(FilePath); } }
+
+        // Replaces the whole file (undo, "load my settings from a file").
+        public static void ReplaceAll(Dictionary<string, string> values)
+        {
+            lock (gate)
+            {
+                try
+                {
+                    File.WriteAllLines(FilePath, values.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase).Select(kv => kv.Key + "=" + kv.Value).ToArray());
+                    cache = null;
+                }
+                catch { }
             }
         }
 
@@ -358,11 +382,24 @@ namespace StayBar
         static DateTime next = DateTime.UtcNow.AddSeconds(30);
         static bool? on;
 
+        // a line of its own in perf.log (the CPU and memory sample)
+        public static void Note(string line)
+        {
+            if (!On) return;
+            try { File.AppendAllText(Path.Combine(Program.DataDir, "perf.log"), DateTime.Now.ToString("HH:mm:ss") + "  " + line + Environment.NewLine); } catch { }
+        }
+
+        public static bool On { get { if (on == null) on = Settings.Get("debug.perf", "false") == "true"; return on == true; } }
+
         public static void Add(string name, long startTimestamp)
         {
-            if (on == null) on = Settings.Get("debug.perf", "false") == "true";
-            if (on != true) return;
+            if (!On) return;
             double ms = (Stopwatch.GetTimestamp() - startTimestamp) * 1000.0 / Stopwatch.Frequency;
+            lock (data) AddLocked(name, ms);
+        }
+
+        static void AddLocked(string name, double ms)
+        {
             double[] d;
             if (!data.TryGetValue(name, out d)) { d = new double[3]; data[name] = d; }
             d[0]++; d[1] += ms; d[2] = Math.Max(d[2], ms);

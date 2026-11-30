@@ -40,15 +40,15 @@ namespace StayBar
             Bg.Every("recycle", 15000, 800, () => Active("trash"), Recycle.Poll);
             Bg.Every("disk", 60000, 900, () => Active("disk"), Disk.Poll);
             Bg.Every("weather", 5 * 60000, 1500, () => Active("weather"), delegate { if (Weather.Stale) Bg.Pool("weather", Weather.Fetch); });
-            Bg.Every("wallpaper", 10 * 60000, 100, () => Config.AccentMode == "wallpaper", WallpaperAccent);
+            Bg.Every("wallpaper", 10 * 60000, 100, () => Config.AccentMode == "wallpaper" || Config.P.Adaptive, WallpaperAccent);
             Bg.Every("downloads", 5 * 60000, 700, () => Active("download"), Downloads.Poll);   // + kicked by a folder watcher
         }
 
         public static void WallpaperAccent()
         {
-            Color? old = WallpaperColor.Value;
+            Color? old = WallpaperColor.Value, oldAvg = WallpaperColor.Average;
             WallpaperColor.Compute();
-            if (old != WallpaperColor.Value) BarForm.Post(delegate { Config.ResolveAccent(); BarForm.RefreshLook(); });
+            if (old != WallpaperColor.Value || oldAvg != WallpaperColor.Average) BarForm.Post(delegate { Config.ResolveAccent(); BarForm.RefreshLook(); });
         }
     }
 
@@ -127,19 +127,24 @@ namespace StayBar
         }
 
         static Pdh gpu, temp;
-        static DateTime gpuMade, tempRead;
+        static DateTime gpuMade, gpuRead, tempRead;
+        public const string GpuPath = "\\GPU Engine(*engtype_3D)\\Utilization Percentage";
         static long lastRx, lastTx;
         static DateTime lastNet;
 
         // Background thread, every second.
         public static void SampleSlow()
         {
-            if (Svc.Active("gpu"))
+            // GPU: the "GPU Engine" counters have one instance per process per engine (hundreds), and reading
+            // them all every second made the whole PC stutter. Only the 3D engines (what Task Manager's GPU
+            // number mostly is), every 2 s (5 s in Low energy); the query is rebuilt every 10 minutes, not 2.
+            if (Svc.Active("gpu") && (DateTime.UtcNow - gpuRead).TotalSeconds >= (Energy.Low ? 4.8 : 1.8))
             {
-                if (gpu == null || (DateTime.UtcNow - gpuMade).TotalSeconds > 120)
+                gpuRead = DateTime.UtcNow;
+                if (gpu == null || (DateTime.UtcNow - gpuMade).TotalMinutes > 10)
                 {
                     if (gpu != null) gpu.Dispose();
-                    gpu = new Pdh("\\GPU Engine(*)\\Utilization Percentage");
+                    gpu = new Pdh(GpuPath);
                     gpuMade = DateTime.UtcNow;
                 }
                 if (gpu.Ok)

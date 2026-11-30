@@ -1,4 +1,4 @@
-// User settings, theme palettes, accent colors and shared drawing helpers.
+﻿// User settings, theme palettes, accent colors and shared drawing helpers.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -112,6 +112,9 @@ namespace StayBar
         public static int WidthPct, WidthPx, OffsetX, BarHeight, TileGap, TilePad;
         public static string WeatherCity, WorldClocks;
         public static int FocusMin, BreakMin;
+        // Performance (General page): perf.mode = auto | balanced | low; glass.quality = auto | high | standard | off.
+        // Both are per PC (not part of profiles). "auto" glass follows the performance mode (Energy.cs).
+        public static string PerfMode, GlassQuality;
 
         public const string DefaultLeft = "start,search,apps";
         public const string DefaultRight = "media,weather,cpu,volume,connect,battery,keyboard,clock,desktop";
@@ -225,7 +228,7 @@ namespace StayBar
             IconSize = 30; Margin = 8; Darkness = 75; Radius = 12;
             WidthMode = "auto"; Align = "center"; FloatMode = "auto"; WidthPct = 80; WidthPx = 1200; OffsetX = 0;
             BarHeight = 0; TileGap = 6; TilePad = -1;
-            ThemeId = "midnight"; AccentMode = "custom"; AccentCustom = Accents[0]; Accent = AccentCustom;
+            ThemeId = "liquid"; AccentMode = "custom"; AccentCustom = Accents[0]; Accent = AccentCustom;
             Animations = true; Magnify = true; Previews = true; WinKeys = true; WinPeek = true; LauncherKey = true; Pulse = true;
             ClipboardOn = true; ClipboardKeep = false; Fahrenheit = false;
             DockTrash = true; HotCorner = false; BarKeys = true;
@@ -235,6 +238,7 @@ namespace StayBar
             AppIconsCustom = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             Zones = new[] { SplitItems(DefaultLeft), new List<string>(), SplitItems(DefaultRight) };
             WeatherCity = ""; WorldClocks = DefaultClocks; FocusMin = 25; BreakMin = 5;
+            PerfMode = "auto"; GlassQuality = "auto";
         }
 
         public static void Load()
@@ -285,7 +289,7 @@ namespace StayBar
             Darkness = Int("darkness", Darkness, 0, 100);
             Radius = Int("radius", Radius, 0, 22);
             ThemeId = Settings.Get("theme", ThemeId);
-            if (Palette.All.All(p => p.Id != ThemeId)) ThemeId = "midnight";
+            if (Palette.All.All(p => p.Id != ThemeId)) ThemeId = "liquid";
             AccentMode = Settings.Get("accentmode", AccentMode);
             try { AccentCustom = ColorTranslator.FromHtml("#" + Settings.Get("accent", Hex(AccentCustom))); } catch { }
             Animations = Bool("animations", Animations);
@@ -327,10 +331,32 @@ namespace StayBar
             WorldClocks = Settings.Get("worldclocks", DefaultClocks);
             FocusMin = Int("focus.min", FocusMin, 1, 180);
             BreakMin = Int("break.min", BreakMin, 1, 60);
+            PerfMode = Pick("perf.mode", "auto", "auto", "balanced", "low");
+            GlassQuality = Pick("glass.quality", "auto", "auto", "high", "standard", "off");
             ResolveAccent();
         }
 
         public static void Save()
+        {
+            Settings.SetMany(Snapshot());
+            ResolveAccent();
+        }
+
+        // Puts these settings.txt keys back to their defaults; everything else stays as it is.
+        public static void ResetKeys(IEnumerable<string> keys)
+        {
+            Dictionary<string, string> cur = Snapshot();
+            Reset();
+            Dictionary<string, string> def = Snapshot();
+            var d = new Dictionary<string, string>();
+            foreach (var kv in cur) d[kv.Key] = kv.Value;
+            foreach (string k in keys) { string v; d[k] = def.TryGetValue(k, out v) ? v : ""; }
+            Settings.SetMany(d);
+            Load();
+        }
+
+        // Every setting as the key=value pairs settings.txt holds.
+        public static Dictionary<string, string> Snapshot()
         {
             var d = new Dictionary<string, string>();
             d["style"] = Style; d["position"] = AtTop ? "top" : "bottom";
@@ -360,8 +386,8 @@ namespace StayBar
             foreach (var kv in ScreenPos) d["screen." + kv.Key + ".position"] = kv.Value;
             d["weather.city"] = WeatherCity ?? ""; d["worldclocks"] = WorldClocks ?? "";
             d["focus.min"] = FocusMin.ToString(); d["break.min"] = BreakMin.ToString();
-            Settings.SetMany(d);
-            ResolveAccent();
+            d["perf.mode"] = PerfMode; d["glass.quality"] = GlassQuality;
+            return d;
         }
 
         public static void ResolveAccent()
@@ -369,7 +395,7 @@ namespace StayBar
             Color c = AccentCustom;
             if (AccentMode == "windows") { Color w; if (WindowsAccent(out w)) c = w; }
             else if (AccentMode == "wallpaper" && WallpaperColor.Value.HasValue) c = WallpaperColor.Value.Value;
-            Accent = c;
+            Accent = P.AccentFor(c);
         }
 
         static bool WindowsAccent(out Color c)
@@ -416,7 +442,8 @@ namespace StayBar
     // ------------------------------------------------------------------
     static class WallpaperColor
     {
-        public static Color? Value;
+        public static Color? Value;     // the most vivid color (accent "match my wallpaper")
+        public static Color? Average;   // the overall color (glass themes lean their tint toward it)
         public static string Source;
 
         public static string WallpaperPath()
@@ -440,12 +467,18 @@ namespace StayBar
                 fs.CopyTo(ms);
                 ms.Position = 0;
                 using (Image img = Image.FromStream(ms))
-                    Value = Dominant(img);
+                {
+                    Color avg;
+                    Value = Dominant(img, out avg);
+                    Average = avg;
+                }
             }
             Source = path;
         }
 
-        public static Color Dominant(Image img)
+        public static Color Dominant(Image img) { Color avg; return Dominant(img, out avg); }
+
+        public static Color Dominant(Image img, out Color average)
         {
             const int W = 48, H = 30;
             using (var small = new Bitmap(W, H, PixelFormat.Format32bppArgb))
@@ -456,11 +489,12 @@ namespace StayBar
                     g.DrawImage(img, 0, 0, W, H);
                 }
                 var weight = new double[24]; var rs = new double[24]; var gs = new double[24]; var bs = new double[24];
-                double total = 0;
+                double total = 0, ar = 0, ag = 0, ab = 0;
                 for (int y = 0; y < H; y++)
                     for (int x = 0; x < W; x++)
                     {
                         Color c = small.GetPixel(x, y);
+                        ar += c.R; ag += c.G; ab += c.B;
                         float hue = c.GetHue(), sat = c.GetSaturation(), bri = c.GetBrightness();
                         double v = Math.Max(c.R, Math.Max(c.G, c.B)) / 255.0;
                         double s = v <= 0 ? 0 : (v - Math.Min(c.R, Math.Min(c.G, c.B)) / 255.0) / v;
@@ -468,6 +502,7 @@ namespace StayBar
                         int b = Math.Min(23, (int)(hue / 15f));
                         weight[b] += w; rs[b] += c.R * w; gs[b] += c.G * w; bs[b] += c.B * w; total += w;
                     }
+                average = Color.FromArgb((int)(ar / (W * H)), (int)(ag / (W * H)), (int)(ab / (W * H)));
                 int best = 0;
                 for (int i = 1; i < 24; i++) if (weight[i] > weight[best]) best = i;
                 if (weight[best] < 0.6 || total <= 0) return Color.FromArgb(226, 232, 240);   // grey wallpaper: soft white
@@ -478,113 +513,20 @@ namespace StayBar
     }
 
     // ------------------------------------------------------------------
-    // Bar themes
-    // ------------------------------------------------------------------
-    class Palette
-    {
-        public string Id, Name, Blurb;
-        public bool Light, Glow, Sheen;
-        public Color Tint;                 // acrylic tint (rgb); alpha comes from "darkness"
-        public int TintMin, TintMax;
-        public Color Solid;                // background when blur is off
-        public Color Tile, TileTop, Border, BorderTop;
-        public Color Ink, InkDim, InkFaint, Track, Hover;
-        public Color MenuBack, MenuSel, MenuLine;
-
-        public Color TintAt(int darkness)
-        {
-            int a = TintMin + (int)((TintMax - TintMin) * darkness / 100f);
-            return Color.FromArgb(Math.Max(0, Math.Min(255, a)), Tint.R, Tint.G, Tint.B);
-        }
-
-        public Color FlyoutTint { get { return Color.FromArgb(Light ? 225 : 215, Tint.R, Tint.G, Tint.B); } }
-
-        public static readonly List<Palette> All = Make();
-
-        public static Palette Get(string id)
-        {
-            foreach (Palette p in All) if (p.Id == id) return p;
-            return All[0];
-        }
-
-        static Palette Dark(string id, string name, string blurb)
-        {
-            var p = new Palette();
-            p.Id = id; p.Name = name; p.Blurb = blurb;
-            p.Ink = Color.FromArgb(246, 246, 250); p.InkDim = Color.FromArgb(158, 160, 172); p.InkFaint = Color.FromArgb(96, 98, 110);
-            p.Track = Color.FromArgb(34, 255, 255, 255); p.Hover = Color.FromArgb(18, 255, 255, 255);
-            p.MenuBack = Color.FromArgb(30, 30, 34); p.MenuSel = Color.FromArgb(56, 56, 64); p.MenuLine = Color.FromArgb(60, 60, 68);
-            return p;
-        }
-
-        static List<Palette> Make()
-        {
-            var list = new List<Palette>();
-
-            Palette p = Dark("midnight", "Midnight", "Black tiles, crisp and calm");
-            p.Tint = Color.FromArgb(6, 6, 8); p.TintMin = 150; p.TintMax = 252; p.Solid = Color.FromArgb(7, 7, 9);
-            p.Tile = Color.FromArgb(232, 23, 23, 26); p.TileTop = Color.FromArgb(10, 255, 255, 255);
-            p.Border = Color.FromArgb(14, 255, 255, 255); p.BorderTop = Color.FromArgb(30, 255, 255, 255);
-            list.Add(p);
-
-            p = Dark("glass", "Glass", "Frosted acrylic, your wallpaper shows through");
-            p.Tint = Color.FromArgb(18, 20, 28); p.TintMin = 30; p.TintMax = 210; p.Solid = Color.FromArgb(28, 30, 38);
-            p.Tile = Color.FromArgb(20, 255, 255, 255); p.TileTop = Color.FromArgb(18, 255, 255, 255);
-            p.Border = Color.FromArgb(18, 255, 255, 255); p.BorderTop = Color.FromArgb(46, 255, 255, 255);
-            p.Sheen = true;
-            list.Add(p);
-
-            p = Dark("liquid", "Liquid", "Clear glass with bright edges");
-            p.Tint = Color.FromArgb(22, 26, 38); p.TintMin = 0; p.TintMax = 150; p.Solid = Color.FromArgb(30, 34, 46);
-            p.Tile = Color.FromArgb(26, 255, 255, 255); p.TileTop = Color.FromArgb(50, 255, 255, 255);
-            p.Border = Color.FromArgb(16, 255, 255, 255); p.BorderTop = Color.FromArgb(88, 255, 255, 255);
-            p.InkDim = Color.FromArgb(214, 218, 230); p.InkFaint = Color.FromArgb(150, 156, 172);
-            p.Sheen = true;
-            list.Add(p);
-
-            p = Dark("graphite", "Graphite", "Soft grey, easy on the eyes");
-            p.Tint = Color.FromArgb(38, 40, 46); p.TintMin = 140; p.TintMax = 248; p.Solid = Color.FromArgb(40, 42, 48);
-            p.Tile = Color.FromArgb(210, 62, 64, 72); p.TileTop = Color.FromArgb(12, 255, 255, 255);
-            p.Border = Color.FromArgb(14, 255, 255, 255); p.BorderTop = Color.FromArgb(34, 255, 255, 255);
-            p.InkDim = Color.FromArgb(176, 178, 190);
-            list.Add(p);
-
-            p = Dark("neon", "Neon", "Deep black with glowing accent edges");
-            p.Tint = Color.FromArgb(4, 4, 10); p.TintMin = 170; p.TintMax = 252; p.Solid = Color.FromArgb(5, 5, 12);
-            p.Tile = Color.FromArgb(235, 11, 11, 20); p.TileTop = Color.FromArgb(8, 255, 255, 255);
-            p.Border = Color.Empty; p.BorderTop = Color.Empty;   // accent, decided at draw time
-            p.InkDim = Color.FromArgb(164, 166, 196);
-            p.Glow = true;
-            list.Add(p);
-
-            p = new Palette();
-            p.Id = "light"; p.Name = "Light"; p.Blurb = "Bright and clean, like paper";
-            p.Light = true;
-            p.Tint = Color.FromArgb(238, 239, 244); p.TintMin = 120; p.TintMax = 240; p.Solid = Color.FromArgb(236, 237, 242);
-            p.Tile = Color.FromArgb(205, 255, 255, 255); p.TileTop = Color.FromArgb(60, 255, 255, 255);
-            p.Border = Color.FromArgb(20, 0, 0, 0); p.BorderTop = Color.FromArgb(10, 0, 0, 0);
-            p.Ink = Color.FromArgb(20, 20, 26); p.InkDim = Color.FromArgb(92, 94, 108); p.InkFaint = Color.FromArgb(150, 152, 164);
-            p.Track = Color.FromArgb(26, 0, 0, 0); p.Hover = Color.FromArgb(14, 0, 0, 0);
-            p.MenuBack = Color.FromArgb(249, 249, 251); p.MenuSel = Color.FromArgb(232, 232, 238); p.MenuLine = Color.FromArgb(222, 222, 228);
-            list.Add(p);
-
-            return list;
-        }
-    }
-
-    // ------------------------------------------------------------------
     // Colors for the Settings window and other "app" windows (always dark)
     // ------------------------------------------------------------------
     static class Theme
     {
-        public static readonly Color Window = Color.FromArgb(24, 24, 28);
-        public static readonly Color Side = Color.FromArgb(18, 18, 21);
-        public static readonly Color Card = Color.FromArgb(36, 36, 42);
-        public static readonly Color CardHover = Color.FromArgb(44, 44, 52);
-        public static readonly Color Text = Color.FromArgb(242, 242, 247);
-        public static readonly Color SubText = Color.FromArgb(160, 160, 172);
-        public static readonly Color Track = Color.FromArgb(78, 78, 90);
-        public static readonly Color Field = Color.FromArgb(28, 28, 33);
+        // DESIGN.md graphite ramp: page, sidebar (deeper), cards, raised, three text roles
+        public static readonly Color Window = Color.FromArgb(20, 20, 22);
+        public static readonly Color Side = Color.FromArgb(15, 15, 17);
+        public static readonly Color Card = Color.FromArgb(29, 29, 32);
+        public static readonly Color CardHover = Color.FromArgb(37, 37, 41);
+        public static readonly Color Raised = Color.FromArgb(44, 44, 49);
+        public static readonly Color Text = Color.FromArgb(237, 237, 240);
+        public static readonly Color SubText = Color.FromArgb(161, 161, 168);
+        public static readonly Color Track = Color.FromArgb(62, 62, 70);
+        public static readonly Color Field = Color.FromArgb(23, 23, 26);
 
         public static readonly StringFormat Center = MakeFormat(StringAlignment.Center);
 
@@ -609,7 +551,11 @@ namespace StayBar
 
         public static Color WithAlpha(Color c, int a) { return Color.FromArgb(Math.Max(0, Math.Min(255, a)), c.R, c.G, c.B); }
 
-        public static GraphicsPath Round(RectangleF r, float rad)
+        // Every rounded shape in StayBar is a squircle (Gfx.Squircle); pills come out with round ends.
+        public static GraphicsPath Round(RectangleF r, float rad) { return Gfx.Squircle(r, rad); }
+
+        // Plain circular corners (only where something else must match them exactly, like the dock's blur clip).
+        public static GraphicsPath Arcs(RectangleF r, float rad)
         {
             var p = new GraphicsPath();
             float d = Math.Min(rad * 2, Math.Min(r.Width, r.Height));
@@ -626,14 +572,14 @@ namespace StayBar
         {
             if (r.Width <= 0 || r.Height <= 0 || c.A == 0) return;
             using (var b = new SolidBrush(c))
-            using (GraphicsPath p = Round(r, rad)) g.FillPath(b, p);
+            using (GraphicsPath p = Gfx.RoundPath(r, rad)) g.FillPath(b, p);
         }
 
         public static void StrokeRound(Graphics g, RectangleF r, float rad, Color c, float width)
         {
             if (r.Width <= 0 || r.Height <= 0 || c.A == 0) return;
             using (var pen = new Pen(c, width))
-            using (GraphicsPath p = Round(r, rad)) g.DrawPath(pen, p);
+            using (GraphicsPath p = Gfx.RoundPath(r, rad)) g.DrawPath(pen, p);
         }
     }
 
@@ -646,7 +592,7 @@ namespace StayBar
         static Graphics MakeMeasure()
         {
             Graphics g = Graphics.FromImage(new Bitmap(1, 1));
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            g.TextRenderingHint = TextRenderingHint.AntiAlias;
             return g;
         }
 
@@ -676,6 +622,7 @@ namespace StayBar
         // A shared font (never dispose it). Use for one-off text/glyphs drawn often.
         public static Font FontOf(string family, float px)
         {
+            px = Px(px);
             string key = family + "|" + px.ToString("0.0");
             Font f;
             lock (fontCache)
@@ -685,13 +632,42 @@ namespace StayBar
             return f;
         }
 
+        // Text widths are measured once per font and string (layout and the tracked figures ask a lot).
+        // Keyed by the Font object: the UI's fonts live long (Ui, FontOf), so this is a cheap lookup.
+        static readonly Dictionary<Font, Dictionary<string, float>> widths = new Dictionary<Font, Dictionary<string, float>>();
+
         public static float TW(string text, Font f)
         {
             if (string.IsNullOrEmpty(text)) return 0;
-            lock (measure) return measure.MeasureString(text, f, PointF.Empty, Typo).Width;
+            float w;
+            lock (measure)
+            {
+                Dictionary<string, float> d;
+                if (!widths.TryGetValue(f, out d))
+                {
+                    if (widths.Count > 160) widths.Clear();
+                    d = new Dictionary<string, float>();
+                    widths[f] = d;
+                }
+                if (d.TryGetValue(text, out w)) return w;
+                w = measure.MeasureString(text, f, PointF.Empty, Typo).Width;
+                if (d.Count > 1500) d.Clear();
+                d[text] = w;
+            }
+            return w;
         }
 
         public static int BenchFlags;   // --selftest bench only
+
+        // Font sizes in whole pixels: a fractional size (11.5 px, or 14 px at 125 % = 17.5) hints unevenly.
+        public static float Px(float px) { return Math.Max(6f, (float)Math.Round(px)); }
+
+        // The one text setup for every surface: grayscale anti-aliasing fitted to the pixel grid. ClearType
+        // can't blend onto per-pixel alpha, and SystemDefault differs from PC to PC.
+        public static void PrepText(Graphics g)
+        {
+            g.TextRenderingHint = TextRenderingHint.AntiAlias;
+        }
 
         public static void Prep(Graphics g)
         {
@@ -699,7 +675,7 @@ namespace StayBar
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.Half;
             g.CompositingQuality = CompositingQuality.HighSpeed;   // 5x faster than HighQuality, looks the same on PARGB
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            g.TextRenderingHint = TextRenderingHint.AntiAlias;
             if ((BenchFlags & 8) != 0) { g.CompositingQuality = CompositingQuality.HighSpeed; g.PixelOffsetMode = PixelOffsetMode.Half; }
         }
 
@@ -736,33 +712,148 @@ namespace StayBar
             return lum > 0.6 ? Color.FromArgb(18, 18, 22) : Color.White;
         }
 
+        // Semantic colors (DESIGN.md): warning, critical, good.
+        public static readonly Color Warn = Color.FromArgb(245, 181, 68), Bad = Color.FromArgb(242, 85, 90), Good = Color.FromArgb(61, 214, 140);
+
         public static Color Load(float pct, Color accent)
         {
-            return pct > 85 ? Color.FromArgb(251, 113, 133) : pct > 65 ? Color.FromArgb(251, 191, 36) : accent;
+            return pct > 85 ? Bad : pct > 65 ? Warn : accent;
         }
 
-        // A themed tile: body, top light, border, optional neon glow.
+        // A rounded rectangle; continuous = squircle-like corners (the curve starts earlier and eases in).
+        public static GraphicsPath RoundPath(RectangleF r, float rad, bool continuous) { return continuous ? Squircle(r, rad) : Theme.Arcs(r, rad); }
+        public static GraphicsPath RoundPath(RectangleF r, float rad) { return Squircle(r, rad); }
+
+        // iOS-style continuous corners: Figma's "corner smoothing" construction at 60 %. Each corner is a
+        // short circular arc between two cubic transitions that start (1 + s) * rad from the corner, so the
+        // curvature ramps up instead of jumping (no visible "corner" where the edge meets the arc).
+        // When the shape is too small for the full transition, the smoothing shrinks; a pill gets round ends.
+        public static GraphicsPath Squircle(RectangleF r, float rad)
+        {
+            var p = new GraphicsPath();
+            float w = r.Width, h = r.Height;
+            if (w <= 0 || h <= 0) return p;
+            float half = Math.Min(w, h) / 2f;
+            rad = Math.Max(0, Math.Min(rad, half));
+            if (rad < 0.5f) { p.AddRectangle(r); return p; }
+            float s = 0.6f, len = (1 + s) * rad;
+            if (len > half) { s = Math.Max(0, half / rad - 1); len = (1 + s) * rad; }
+            if (s < 0.03f)
+            {
+                float d = rad * 2;
+                p.AddArc(r.X, r.Y, d, d, 180, 90);
+                p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+                p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+                p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+                p.CloseFigure();
+                return p;
+            }
+            double toRad = Math.PI / 180;
+            float arcMeasure = 90 * (1 - s);
+            float arcLen = (float)(Math.Sin(arcMeasure / 2 * toRad) * rad * Math.Sqrt(2));
+            float alpha = (90 - arcMeasure) / 2;
+            float p34 = (float)(rad * Math.Tan(alpha / 2 * toRad));
+            float beta = 45 * s;
+            float c = (float)(p34 * Math.Cos(beta * toRad));
+            float dd = (float)(c * Math.Tan(beta * toRad));
+            float b = (len - arcLen - c - dd) / 3, a = 2 * b;
+            // corners clockwise: top-right, bottom-right, bottom-left, top-left; u = way in, v = way out
+            Corner(p, r.Right, r.Y, 1, 0, 0, 1, len, a, b, c, dd, rad, arcMeasure);
+            Corner(p, r.Right, r.Bottom, 0, 1, -1, 0, len, a, b, c, dd, rad, arcMeasure);
+            Corner(p, r.X, r.Bottom, -1, 0, 0, -1, len, a, b, c, dd, rad, arcMeasure);
+            Corner(p, r.X, r.Y, 0, -1, 1, 0, len, a, b, c, dd, rad, arcMeasure);
+            p.CloseFigure();
+            return p;
+        }
+
+        static void Corner(GraphicsPath p, float kx, float ky, float ux, float uy, float vx, float vy, float len, float a, float b, float c, float d, float rad, float arcMeasure)
+        {
+            Func<float, float, PointF> At = (along, across) => new PointF(kx - ux * along + vx * across, ky - uy * along + vy * across);
+            PointF p0 = At(len, 0), c1 = At(len - a, 0), c2 = At(len - a - b, 0), p3 = At(len - a - b - c, d);
+            p.AddBezier(p0, c1, c2, p3);
+            float cx = kx - ux * rad + vx * rad, cy = ky - uy * rad + vy * rad;
+            float start = (float)(Math.Atan2(p3.Y - cy, p3.X - cx) * 180 / Math.PI);
+            p.AddArc(cx - rad, cy - rad, rad * 2, rad * 2, start, arcMeasure);
+            Func<float, float, PointF> Out = (along, across) => new PointF(kx + vx * along - ux * across, ky + vy * along - uy * across);
+            p.AddBezier(Out(len - a - b - c, d), Out(len - a - b, 0), Out(len - a, 0), Out(len, 0));
+        }
+
+        // A tile in the theme's material (DESIGN.md, elevation 1; hover = elevation 2):
+        // shadow, body gradient, specular band, hover light, inner glow, 1 px gradient rim, hover halo.
+        // Resting tiles are drawn once per size and theme into a bitmap, then blitted (the material is
+        // several gradient layers; redrawing a dozen of them every paint cost more than 1 ms).
+        static readonly Dictionary<string, Bitmap> tileCache = new Dictionary<string, Bitmap>();
+        const int TileMargin = 5;   // room for the shadow and the hover halo
+
         public static void Tile(Graphics g, RectangleF r, float rad, Palette p, Color accent, float hover, float alphaMul)
         {
             if ((BenchFlags & 1) != 0) return;
             if (r.Width <= 1 || r.Height <= 1) return;
-            Func<Color, Color> A = c => Color.FromArgb((int)(c.A * alphaMul), c.R, c.G, c.B);
-            if (p.Glow)
+            if (hover <= 0.001f && alphaMul >= 0.999f && r.Width < 3000 && r.Height < 400)
             {
-                for (int i = 3; i >= 1; i--)
+                float fx = r.X - (float)Math.Floor(r.X), fy = r.Y - (float)Math.Floor(r.Y);
+                string key = (Energy.Low ? "low|" : "") + p.Id + "|" + r.Width.ToString("0.##") + "x" + r.Height.ToString("0.##") + "|" + rad.ToString("0.##") + "|" + fx.ToString("0.##") + "," + fy.ToString("0.##");
+                Bitmap bmp;
+                lock (tileCache)
                 {
-                    float grow = i * 1.6f;
-                    var gr = RectangleF.Inflate(r, grow, grow);
-                    Theme.StrokeRound(g, gr, rad + grow, A(Color.FromArgb((int)((10 + 10 * (3 - i)) * (0.7f + 0.6f * hover)), accent)), 1.6f);
+                    if (!tileCache.TryGetValue(key, out bmp))
+                    {
+                        if (tileCache.Count > (Energy.Low ? 32 : 96)) { foreach (Bitmap b in tileCache.Values) b.Dispose(); tileCache.Clear(); }
+                        bmp = new Bitmap((int)Math.Ceiling(r.Width + fx) + TileMargin * 2, (int)Math.Ceiling(r.Height + fy) + TileMargin * 2, PixelFormat.Format32bppPArgb);
+                        using (Graphics bg = Graphics.FromImage(bmp))
+                        {
+                            Prep(bg);
+                            TileDraw(bg, new RectangleF(TileMargin + fx, TileMargin + fy, r.Width, r.Height), rad, p, accent, 0f, 1f);
+                        }
+                        tileCache[key] = bmp;
+                    }
+                }
+                InterpolationMode im = g.InterpolationMode;
+                g.InterpolationMode = InterpolationMode.NearestNeighbor;
+                g.DrawImage(bmp, (float)Math.Floor(r.X) - TileMargin, (float)Math.Floor(r.Y) - TileMargin, bmp.Width, bmp.Height);
+                g.InterpolationMode = im;
+                return;
+            }
+            TileDraw(g, r, rad, p, accent, hover, alphaMul);
+        }
+
+        static void TileDraw(Graphics g, RectangleF r, float rad, Palette p, Color accent, float hover, float alphaMul)
+        {
+            float hv = Math.Max(0f, Math.Min(1f, hover));
+            Func<Color, Color> A = c => Color.FromArgb(Math.Max(0, Math.Min(255, (int)(c.A * alphaMul))), c.R, c.G, c.B);
+            bool cont = p.Continuous;
+            // soft shadow, a little deeper while lifted (none in Low energy)
+            if (p.ShadowA > 0 && !Energy.Low)
+            {
+                int sa = (int)((p.ShadowA + p.ShadowA * 0.6f * hv) * alphaMul);
+                for (int i = 1; i <= 3; i++)
+                {
+                    float grow = i * 1.2f;
+                    var sr = new RectangleF(r.X - grow * 0.5f, r.Y + grow * 0.9f, r.Width + grow, r.Height + grow * 0.4f);
+                    using (var sb = new SolidBrush(Color.FromArgb(sa / (i + 1), 0, 0, 0)))
+                    using (GraphicsPath sp = RoundPath(sr, rad + grow * 0.5f, cont)) g.FillPath(sb, sp);
                 }
             }
-            using (GraphicsPath path = Theme.Round(r, rad))
+            // hover halo: a faint accent light around the lifted tile
+            if (p.HoverGlow && hv > 0.02f && !Energy.Low)
             {
-                using (var b = new SolidBrush(A(p.Tile))) g.FillPath(b, path);
+                for (int i = 2; i >= 1; i--)
+                {
+                    float grow = i * 1.5f;
+                    using (var pen = new Pen(A(Color.FromArgb((int)((i == 1 ? 34 : 16) * hv), accent)), 1.5f))
+                    using (GraphicsPath gp = RoundPath(RectangleF.Inflate(r, grow, grow), rad + grow, cont)) g.DrawPath(pen, gp);
+                }
+            }
+            using (GraphicsPath path = RoundPath(r, rad, cont))
+            {
+                Color bottom = p.TileBottom.IsEmpty ? p.Tile : p.TileBottom;
+                if (bottom.ToArgb() == p.Tile.ToArgb()) using (var b = new SolidBrush(A(p.Tile))) g.FillPath(b, path);
+                else using (var lb = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2), A(p.Tile), A(bottom), 90f)) g.FillPath(lb, path);
                 if (p.TileTop.A > 0)
                 {
-                    var top = new RectangleF(r.X, r.Y, r.Width, r.Height * 0.62f + 1);
-                    using (var lb = new LinearGradientBrush(top, A(p.TileTop), Color.FromArgb(0, p.TileTop), 90f))
+                    // specular band: the top 45 % catches the light
+                    var top = new RectangleF(r.X, r.Y, r.Width, r.Height * 0.45f + 1);
+                    using (var lb = new LinearGradientBrush(top, A(Color.FromArgb(Math.Min(255, (int)(p.TileTop.A * (1 + 0.5f * hv))), p.TileTop)), Color.FromArgb(0, p.TileTop), 90f))
                     {
                         Region old = g.Clip;
                         g.SetClip(path, CombineMode.Intersect);
@@ -770,16 +861,54 @@ namespace StayBar
                         g.Clip = old;
                     }
                 }
-                if (hover > 0.01f) using (var hb = new SolidBrush(A(Color.FromArgb((int)(p.Hover.A * hover), p.Hover)))) g.FillPath(hb, path);
-                Color bt = p.Glow ? Color.FromArgb((int)(150 + 80 * hover), accent) : p.BorderTop;
-                Color bb = p.Glow ? Color.FromArgb((int)(70 + 60 * hover), accent) : p.Border;
+                if (hv > 0.01f) using (var hb = new SolidBrush(A(Color.FromArgb((int)(p.Hover.A * hv), p.Hover)))) g.FillPath(hb, path);
+                if (p.Inner.A > 0 && r.Width > 6 && r.Height > 6)
+                    using (var pen = new Pen(A(p.Inner), 1f))
+                    using (GraphicsPath ip = RoundPath(RectangleF.Inflate(r, -1.5f, -1.5f), Math.Max(1f, rad - 1.5f), cont)) g.DrawPath(pen, ip);
+                Color bt = p.BorderTop, bb = p.Border;
+                if (hv > 0.01f && !p.Light) bt = Color.FromArgb(Math.Min(255, (int)(bt.A + 40 * hv)), bt);
                 if (bt.A > 0 || bb.A > 0)
                 {
                     var br = new RectangleF(r.X + 0.5f, r.Y + 0.5f, r.Width - 1f, r.Height - 1f);
                     using (var lb = new LinearGradientBrush(new RectangleF(br.X, br.Y - 1, br.Width, br.Height + 2), A(bt), A(bb), 90f))
                     using (var pen = new Pen(lb, 1f))
-                    using (GraphicsPath bp = Theme.Round(br, rad)) g.DrawPath(pen, bp);
+                    using (GraphicsPath bp = RoundPath(br, rad, cont)) g.DrawPath(pen, bp);
                 }
+            }
+        }
+
+        // A brush for a gauge's value: the accent, or the aurora gradient on the Aurora theme.
+        public static Brush GaugeBrush(RectangleF bounds, Color fill)
+        {
+            Palette p = Config.P;
+            if (p.Aurora != null && fill.ToArgb() == Config.Accent.ToArgb() && bounds.Width > 1 && bounds.Height > 0)
+            {
+                var lb = new LinearGradientBrush(RectangleF.Inflate(bounds, 1, 1), p.Aurora[0], p.Aurora[2], 0f);
+                var cb = new ColorBlend(3);
+                cb.Colors = new[] { p.Aurora[0], p.Aurora[1], p.Aurora[2] };
+                cb.Positions = new[] { 0f, 0.5f, 1f };
+                lb.InterpolationColors = cb;
+                return lb;
+            }
+            return new SolidBrush(fill);
+        }
+
+        // ---- text: every path (bar, widgets, popups, menus, Settings controls, gallery) draws through these ----
+        // Measured with --selftest crisp (crisp.txt): PixelOffsetMode.Half (set by Prep for shapes) shifts glyphs half
+        // a pixel off the grid, so text whose origin landed on a whole pixel came out soft (sharpness 0.09 vs 0.24 at
+        // 100 %), while text centred into a box by chance landed on x.5 and stayed sharp. Fractional font sizes and the
+        // hover lift (a -1.25 px translate) made it worse. So text is drawn with no pixel offset, at an origin snapped
+        // to a whole device pixel (through any translate / scale), in fonts sized in whole pixels (Px).
+
+        // A whole device pixel for (x, y), through the current transform (no rotation in StayBar).
+        static PointF Snap(Graphics g, float x, float y)
+        {
+            if ((BenchFlags & 128) != 0) return new PointF((float)Math.Round(x), (float)Math.Round(y));
+            using (Matrix m = g.Transform)
+            {
+                float[] e = m.Elements;
+                if (e[1] != 0 || e[2] != 0 || e[0] == 0 || e[3] == 0) return new PointF((float)Math.Round(x), (float)Math.Round(y));
+                return new PointF(((float)Math.Round(x * e[0] + e[4]) - e[4]) / e[0], ((float)Math.Round(y * e[3] + e[5]) - e[5]) / e[3]);
             }
         }
 
@@ -787,47 +916,135 @@ namespace StayBar
         {
             if ((BenchFlags & 2) != 0) return;
             if (string.IsNullOrEmpty(s)) return;
-            using (var b = new SolidBrush(c)) g.DrawString(s, f, b, x, y, Typo);
+            PixelOffsetMode pom = g.PixelOffsetMode;
+            g.PixelOffsetMode = PixelOffsetMode.None;
+            PointF o = Snap(g, x, y);
+            using (var b = new SolidBrush(c)) g.DrawString(s, f, b, o.X, o.Y, Typo);
+            g.PixelOffsetMode = pom;
         }
 
-        // Text inside a box, vertically centred, trimmed with an ellipsis.
+        public static int Trims;   // how many texts were cut with an ellipsis (Widget.Fitted grows a widget that cuts its own value)
+
+        static readonly Dictionary<StringFormat, StringFormat> trimmed = new Dictionary<StringFormat, StringFormat>();
+
+        // Text inside a box: aligned as fmt says (near / centre / far, both ways), trimmed with an ellipsis when it
+        // doesn't fit. Single-line formats are placed by hand on whole pixels; wrapping formats draw into a snapped box.
         public static void TextIn(Graphics g, string s, Font f, Color c, RectangleF r, StringFormat fmt)
         {
             if ((BenchFlags & 2) != 0) return;
             if (string.IsNullOrEmpty(s) || r.Width <= 2) return;
-            using (var b = new SolidBrush(c)) g.DrawString(s, f, b, r, fmt);
+            PixelOffsetMode pom = g.PixelOffsetMode;
+            g.PixelOffsetMode = PixelOffsetMode.None;
+            using (var b = new SolidBrush(c))
+            {
+                bool single = (fmt.FormatFlags & StringFormatFlags.NoWrap) != 0 && s.IndexOf('\n') < 0;
+                if (!single)
+                {
+                    PointF o = Snap(g, r.X, r.Y);
+                    g.DrawString(s, f, b, new RectangleF(o.X, o.Y, r.Width, r.Height), fmt);
+                }
+                else
+                {
+                    float lineH = f.GetHeight();
+                    // GDI+'s default formats leave about 1/6 em at the ends; Typo doesn't, so keep that inset
+                    bool generic = fmt != Typo;
+                    float inset = generic ? f.Size / 6f : 0;
+                    float w = TW(s, f);
+                    // the inset sits at the near end only (or nowhere, centred): text may run to the far edge
+                    float avail = fmt.Alignment == StringAlignment.Center ? r.Width : r.Width - inset;
+                    float y = fmt.LineAlignment == StringAlignment.Center ? r.Y + (r.Height - lineH) / 2f :
+                              fmt.LineAlignment == StringAlignment.Far ? r.Bottom - lineH : r.Y;
+                    if (w <= r.Width + 0.75f)
+                    {
+                        // fits; the 1/6 em inset gives way before any letter does
+                        float lead = Math.Max(0, Math.Min(inset, r.Width - w));
+                        float x = fmt.Alignment == StringAlignment.Center ? r.X + (r.Width - w) / 2f :
+                                  fmt.Alignment == StringAlignment.Far ? r.Right - lead - w : r.X + lead;
+                        PointF o = Snap(g, x, y);
+                        g.DrawString(s, f, b, o.X, o.Y, Typo);
+                    }
+                    else
+                    {
+                        // too long: from the near edge, cut with an ellipsis
+                        Trims++;
+                        StringFormat tf;
+                        lock (trimmed)
+                            if (!trimmed.TryGetValue(fmt, out tf))
+                            {
+                                tf = (StringFormat)Typo.Clone();
+                                tf.Trimming = fmt.Trimming == StringTrimming.None ? StringTrimming.EllipsisCharacter : fmt.Trimming;
+                                tf.FormatFlags = StringFormatFlags.NoWrap;
+                                trimmed[fmt] = tf;
+                            }
+                        PointF o = Snap(g, r.X + inset, y);
+                        g.DrawString(s, f, b, new RectangleF(o.X, o.Y, Math.Max(1, avail), lineH + 2), tf);
+                    }
+                }
+            }
+            g.PixelOffsetMode = pom;
         }
 
+        // A UI icon. The old Segoe glyph codes are drawn from StayBar's own icon set (Icons), sized from the font;
+        // anything else (a user's own glyph in the script widget) still comes from the font.
         public static void Glyph(Graphics g, string glyph, Font f, Color c, RectangleF r)
         {
             if ((BenchFlags & 2) != 0) return;
-            using (var b = new SolidBrush(c)) g.DrawString(glyph, f, b, r, Theme.Center);
+            if (Icons.Has(glyph))
+            {
+                float px = f.Unit == GraphicsUnit.Pixel ? f.Size : f.SizeInPoints * g.DpiY / 72f;
+                float s = px * 1.12f;
+                Icons.Draw(g, glyph, new RectangleF(r.X + (r.Width - s) / 2f, r.Y + (r.Height - s) / 2f, s, s), c);
+                return;
+            }
+            TextIn(g, glyph, f, c, r, Theme.Center);
         }
 
+        // A meter: a rounded track, the value, and bezel ticks at 25 / 50 / 75 % (DESIGN.md gauges).
         public static void Meter(Graphics g, RectangleF r, float pct, Color fill, Color track)
         {
             pct = Math.Max(0, Math.Min(100, pct));
             float rad = r.Height / 2f;
             Theme.FillRound(g, r, rad, track);
+            if (r.Width >= 48 && r.Height >= 3)
+                using (var tp = new Pen(Color.FromArgb(Math.Min(255, track.A * 2), track), 1f))
+                    for (int i = 1; i <= 3; i++)
+                    {
+                        float x = (float)Math.Round(r.X + r.Width * i / 4f) + 0.5f;
+                        g.DrawLine(tp, x, r.Bottom + 1.5f, x, r.Bottom + 3f);
+                    }
             if (pct <= 0) return;
             var f = new RectangleF(r.X, r.Y, Math.Max(r.Height, r.Width * pct / 100f), r.Height);
-            Theme.FillRound(g, f, rad, fill);
+            using (Brush b = GaugeBrush(r, fill))
+            using (GraphicsPath p = Theme.Round(f, rad)) g.FillPath(b, p);
         }
 
+        // A ring gauge: track, value arc with round caps, and 12 bezel ticks outside it when there is room.
         public static void Ring(Graphics g, PointF c, float radius, float width, float pct, Color fill, Color track)
         {
             var r = new RectangleF(c.X - radius, c.Y - radius, radius * 2, radius * 2);
             using (var pt = new Pen(track, width)) g.DrawEllipse(pt, r);
+            if (radius >= 9f)
+            {
+                float r0 = radius + width / 2f + 1.2f, r1 = r0 + Math.Max(1.2f, radius * 0.12f);
+                using (var tp = new Pen(Color.FromArgb(Math.Min(255, track.A * 2), track), 1f))
+                    for (int i = 0; i < 12; i++)
+                    {
+                        double a = i * Math.PI / 6;
+                        float cs = (float)Math.Cos(a), sn = (float)Math.Sin(a);
+                        g.DrawLine(tp, c.X + cs * r0, c.Y + sn * r0, c.X + cs * r1, c.Y + sn * r1);
+                    }
+            }
             pct = Math.Max(0, Math.Min(100, pct));
             if (pct <= 0.5f) return;
-            using (var pf = new Pen(fill, width))
+            using (Brush b = GaugeBrush(r, fill))
+            using (var pf = new Pen(b, width))
             {
                 pf.StartCap = LineCap.Round; pf.EndCap = LineCap.Round;
                 g.DrawArc(pf, r, -90, 360f * pct / 100f);
             }
         }
 
-        // Line chart of the last values, with a soft fill under it.
+        // Line chart of the last values: a soft fill that fades to nothing, and a dot on the newest point.
         public static void Spark(Graphics g, RectangleF r, float[] data, int count, float max, Color color, bool fill)
         {
             if (data == null || count < 2 || r.Width < 4 || r.Height < 2) return;
@@ -848,11 +1065,18 @@ namespace StayBar
                     path.AddLine(r.Right, r.Bottom, r.X, r.Bottom);
                     path.CloseFigure();
                     using (var lb = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2),
-                        Color.FromArgb(90, color), Color.FromArgb(0, color), 90f))
+                        Color.FromArgb(Math.Min(255, color.A * 70 / 255), color), Color.FromArgb(0, color), 90f))
                         g.FillPath(lb, path);
                 }
             }
-            using (var pen = new Pen(color, 1.4f)) { pen.LineJoin = LineJoin.Round; g.DrawLines(pen, pts); }
+            using (Brush b = GaugeBrush(r, color))
+            using (var pen = new Pen(b, 1.5f)) { pen.LineJoin = LineJoin.Round; g.DrawLines(pen, pts); }
+            if (fill)
+            {
+                PointF last = pts[n - 1];
+                float d = 3.5f;
+                using (var b = new SolidBrush(color)) g.FillEllipse(b, last.X - d / 2f, last.Y - d / 2f, d, d);
+            }
         }
 
         // Little vertical bars (hourly screen time and similar).
@@ -879,7 +1103,7 @@ namespace StayBar
             Theme.FillRound(g, new RectangleF(body.Right + 1, r.Y + r.Height * 0.3f, nub, r.Height * 0.4f), nub / 2, Color.FromArgb(200, ink));
             float pad = Math.Max(2f, r.Height * 0.2f);
             var inner = new RectangleF(body.X + pad, body.Y + pad, (body.Width - 2 * pad) * Math.Max(0.04f, pct / 100f), body.Height - 2 * pad);
-            Color c = charging ? Color.FromArgb(74, 222, 128) : pct <= 15 ? Color.FromArgb(251, 113, 133) : pct <= 30 ? Color.FromArgb(251, 191, 36) : ink;
+            Color c = charging ? Good : pct <= 15 ? Bad : pct <= 30 ? Warn : ink;
             Theme.FillRound(g, inner, r.Height * 0.14f, c);
         }
 

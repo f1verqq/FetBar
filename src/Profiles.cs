@@ -19,6 +19,7 @@ namespace StayBar
         {
             string k = key.ToLowerInvariant();
             return !(k.StartsWith("debug.") || k.StartsWith("profile.") || k.StartsWith("auto.") || k == "weather.geo" ||
+                     k.StartsWith("perf.") || k == "glass.quality" || k == "welcome.done" ||
                      k.StartsWith("app.name:") || k.StartsWith("app.icon:") || k == "automations.on");
         }
 

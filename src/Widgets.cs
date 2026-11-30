@@ -19,7 +19,7 @@ namespace StayBar
         public Palette P;
         public Color Accent;
         public float Radius;
-        public Font Big, Sec, Title, Text, Small, Tiny, Glyph, GlyphSmall, GlyphBig, GlyphTiny, Letter, Bold;
+        public Font Big, Sec, Title, Text, Small, Tiny, Glyph, GlyphSmall, GlyphBig, GlyphTiny, Letter, Bold, Fig, FigSmall, FigBig;
         public Func<string, Bitmap> Icon = delegate { return null; };
 
         public int S(float v) { return (int)Math.Round(v * Scale); }
@@ -38,26 +38,31 @@ namespace StayBar
             Scale = scale;
             K = (Config.IconSize + 28) / 58f;
             Dock = Config.IsDock;
-            H = Config.BarHeight > 0 ? Math.Max(S(Config.IconSize + 10), S(Config.BarHeight)) : S(Config.IconSize + (Dock ? 26 : 28));
-            TilePad = Config.TilePad >= 0 ? Math.Min(S(Config.TilePad), (H - S(16)) / 2f) : (Dock ? S(6) : S(5));
+            // DESIGN.md: a slim bar, icon + 18 (48 px at the default 30 px icons)
+            H = Config.BarHeight > 0 ? Math.Max(S(Config.IconSize + 10), S(Config.BarHeight)) : S(Config.IconSize + (Dock ? 20 : 18));
+            TilePad = Config.TilePad >= 0 ? Math.Min(S(Config.TilePad), (H - S(16)) / 2f) : S(5);
             P = Config.P;
             Accent = Config.Accent;
             Radius = S(Config.Radius) * Math.Min(1.15f, K);
-            foreach (Font f in new[] { Big, Sec, Title, Text, Small, Tiny, Glyph, GlyphSmall, GlyphBig, GlyphTiny, Letter, Bold })
+            foreach (Font f in new[] { Big, Sec, Title, Text, Small, Tiny, Glyph, GlyphSmall, GlyphBig, GlyphTiny, Letter, Bold, Fig, FigSmall, FigBig })
                 if (f != null) f.Dispose();
             string gf = Gfx.GlyphFamily();
-            Big = new Font("Segoe UI Semibold", (Config.IconSize * 0.62f + 3f) * scale, GraphicsUnit.Pixel);
-            Sec = new Font("Segoe UI Semibold", (Config.IconSize * 0.4f + 1f) * scale, GraphicsUnit.Pixel);
-            Title = new Font("Segoe UI Semibold", 12.5f * scale * K, GraphicsUnit.Pixel);
-            Bold = new Font("Segoe UI Semibold", 11f * scale * K, GraphicsUnit.Pixel);
-            Text = new Font("Segoe UI", 11.5f * scale * K, GraphicsUnit.Pixel);
-            Small = new Font("Segoe UI", 10.5f * scale * K, GraphicsUnit.Pixel);
-            Tiny = new Font("Segoe UI", 9.5f * scale * K, GraphicsUnit.Pixel);
-            Glyph = new Font(gf, 15f * scale * K, GraphicsUnit.Pixel);
-            GlyphSmall = new Font(gf, 12f * scale * K, GraphicsUnit.Pixel);
-            GlyphBig = new Font(gf, 18f * scale * K, GraphicsUnit.Pixel);
-            GlyphTiny = new Font(gf, 9f * scale * K, GraphicsUnit.Pixel);
-            Letter = new Font("Segoe UI Semibold", Config.IconSize * 0.5f * scale, GraphicsUnit.Pixel);
+            // DESIGN.md type roles: Segoe UI Variable for text, Bahnschrift (tabular, DIN-like) for figures.
+            Big = new Font(Faces.FigSemi, Gfx.Px((Config.IconSize * 0.6f + 3f) * scale), GraphicsUnit.Pixel);
+            Sec = new Font(Faces.Fig, Gfx.Px((Config.IconSize * 0.36f + 1f) * scale), GraphicsUnit.Pixel);
+            Title = new Font(Faces.TextSemi, Gfx.Px(13f * scale * K), GraphicsUnit.Pixel);
+            Bold = new Font(Faces.TextSemi, Gfx.Px(11.5f * scale * K), GraphicsUnit.Pixel);
+            Text = new Font(Faces.Text, Gfx.Px(11.5f * scale * K), GraphicsUnit.Pixel);
+            Small = new Font(Faces.Text, Gfx.Px(10.5f * scale * K), GraphicsUnit.Pixel);
+            Tiny = new Font(Faces.Small, Gfx.Px(10f * scale * K), GraphicsUnit.Pixel);
+            Fig = new Font(Faces.FigSemi, Gfx.Px(15f * scale * K), GraphicsUnit.Pixel);
+            FigSmall = new Font(Faces.Fig, Gfx.Px(12.5f * scale * K), GraphicsUnit.Pixel);
+            FigBig = new Font(Faces.FigSemi, Gfx.Px(19f * scale * K), GraphicsUnit.Pixel);
+            Glyph = new Font(gf, Gfx.Px(15f * scale * K), GraphicsUnit.Pixel);
+            GlyphSmall = new Font(gf, Gfx.Px(13f * scale * K), GraphicsUnit.Pixel);
+            GlyphBig = new Font(gf, Gfx.Px(18f * scale * K), GraphicsUnit.Pixel);
+            GlyphTiny = new Font(gf, Gfx.Px(9f * scale * K), GraphicsUnit.Pixel);
+            Letter = new Font(Faces.TextSemi, Gfx.Px(Config.IconSize * 0.5f * scale), GraphicsUnit.Pixel);
         }
 
         public int Cell { get { return S(Config.IconSize + 14); } }
@@ -69,6 +74,7 @@ namespace StayBar
             return new RectangleF(r.X, r.Y + TilePad, r.Width, r.Height - TilePad * 2);
         }
 
+        public Color Data2 { get { return P.Data2(Accent); } }
         public Color Ink { get { return P.Ink; } }
         public Color Dim { get { return P.InkDim; } }
         public Color Faint { get { return P.InkFaint; } }
@@ -86,7 +92,9 @@ namespace StayBar
 
         public virtual bool Available { get { return true; } }       // can this PC show it at all?
         public virtual bool Shown(Ui u) { return Available; }       // show it right now?
-        public virtual bool Bare { get { return false; } }           // no tile behind it
+        public virtual bool Bare { get { return false; } }           // nothing behind it, not even a hover cell
+        // shares an island (a soft capsule of glass) with its neighbors; false = sits right on the glass
+        public virtual bool Island { get { return Sizable; } }
         public virtual bool Live { get { return false; } }           // repaint often (timers, progress)
         public abstract int Width(Ui u);
         public virtual int CompactWidth(Ui u) { return Width(u); }   // used when the bar is crowded
@@ -105,10 +113,12 @@ namespace StayBar
         public static void OptionsChanged() { optGen++; }
 
         public static Dictionary<string, string> DemoOpts;   // --selftest: options without touching settings.txt ("key.name")
+        public static bool DefaultsOnly;                      // --selftest: ignore saved widget options
 
         public string Opt(string name, string def)
         {
             if (DemoOpts != null) { string dv; if (DemoOpts.TryGetValue(Key + "." + name, out dv)) return dv; }
+            if (DefaultsOnly) return def;   // --selftest renders: defaults only, nothing from this PC's settings
             if (opts == null || myGen != optGen) { opts = Settings.WithPrefix("w." + Key + "."); myGen = optGen; }
             string v;
             return opts.TryGetValue(name, out v) ? v : def;
@@ -149,6 +159,7 @@ namespace StayBar
         // ---- living on the bar ----
         public virtual void Tick(BarForm bar) { }                          // the main bar's 500 ms tick, while on a bar
         public virtual int RepaintMs { get { return 0; } }                  // > 0: repaint this often (stopwatch, meters)
+        public virtual int HoverRepaintMs { get { return 0; } }             // > 0: repaint this often while the mouse is on it
         public virtual bool DragOut(BarForm bar) { return false; }         // true: the drag was a drag-out (no reordering)
         public volatile string LastError;
 
@@ -160,7 +171,7 @@ namespace StayBar
         {
             if (Svc.Demo || DateTime.UtcNow < nextPoll) return;
             if (System.Threading.Interlocked.CompareExchange(ref polling, 1, 0) == 1) return;
-            nextPoll = DateTime.UtcNow.AddSeconds(seconds);
+            nextPoll = DateTime.UtcNow.AddSeconds(Energy.Low ? seconds * 2 : seconds);   // Low energy: half as often
             Action run = delegate
             {
                 try { work(); LastError = null; }
@@ -177,29 +188,234 @@ namespace StayBar
 
         protected void PollSoon() { nextPoll = DateTime.MinValue; }
 
-        // The common layout: a glyph, a small caption above, the value below.
+        // ---- sizes (DESIGN.md): the bar's height is fixed, so a size is a layout tier across ----
+        // 0 compact (small, or squeezed on a crowded bar), 1 medium, 2 large.
+        protected int Tier(Rectangle r, Ui u)
+        {
+            int rw = r.Width;
+            // a slot trimmed to its content (Fitted) keeps the layout of the size it was measured at
+            int nominal;
+            if (rw == probeWidth) rw = probeAs;
+            else lock (fitBack) if (fitBack.TryGetValue(FitKey(u, rw), out nominal)) rw = nominal;
+            int w = Width(u);
+            if (rw < w * 0.92f) return 0;
+            if (rw > w * 1.12f) return 2;
+            return 1;
+        }
+
+        // ---- widths from what is actually drawn (DESIGN.md "Size and spacing") ----
+        // Width(u) is the room a widget's layout is designed for. Fitted trims that to what the widget really draws
+        // there: it paints the widget once off screen at the nominal width, finds the columns it uses, and adds the
+        // island padding (10 each side) and one figure of headroom, so 9 % -> 100 % or 9:59 -> 10:00 never clips.
+        // Within a session a fitted width only grows (values never make it jump narrower); it is measured again
+        // when the size, style, scale or theme changes and once a minute. Widgets that fill their room (graphs,
+        // sliders, ellipsized titles) measure as full and keep it.
+        static DateTime fitStamp = DateTime.MinValue, lastRemeasure;
+        public static void FitClearForTest() { fitStamp = DateTime.UtcNow; }   // --selftest wbench: the next Fitted measures again
+        readonly Dictionary<string, int> fitCache = new Dictionary<string, int>();
+        readonly Dictionary<string, DateTime> fitAt = new Dictionary<string, DateTime>();
+        readonly Dictionary<string, int> fitBack = new Dictionary<string, int>();
+        public static bool FitOff;   // --selftest widths "before" numbers
+        static Bitmap fitBmp;
+        int probeWidth = -1, probeAs;   // while measuring: this width lays out as that one
+
+        static string FitKey(Ui u, int width) { return u.Scale.ToString("0.00") + "|" + u.K.ToString("0.00") + "|" + width; }
+
+        public virtual bool FitsContent { get { return true; } }
+
+        public int Fitted(Ui u, int nominal)
+        {
+            if (FitOff || !FitsContent || Bare || nominal <= u.Cell + u.FI(4)) return nominal;
+            if (this is StackWidget) return nominal;
+            string key = FitKey(u, nominal) + "|" + Style + "|" + u.P.Id;
+            int w;
+            DateTime at = DateTime.MinValue;
+            bool have = fitCache.TryGetValue(key, out w);
+            if (have && fitAt.TryGetValue(key, out at) && at > fitStamp && (DateTime.UtcNow - at).TotalSeconds < 60) return w;
+            // a stale width is re-measured at most once every 40 ms across all widgets: otherwise every widget on the
+            // bar (or all 76 in the gallery) measured itself again in the same paint once a minute, a visible hitch
+            if (have && at > fitStamp && (DateTime.UtcNow - lastRemeasure).TotalMilliseconds < 40) return w;
+            if (have) lastRemeasure = DateTime.UtcNow;
+            int measured = Measure(u, nominal);
+            int fit = have ? Math.Max(w, measured) : measured;
+            fitCache[key] = fit; fitAt[key] = DateTime.UtcNow;
+            lock (fitBack) fitBack[FitKey(u, fit)] = nominal;   // the grown-only width keeps its layout too
+            return fit;
+        }
+
+        int Measure(Ui u, int nominal)
+        {
+            int left, right, cuts;
+            long ink;
+            if (!Probe(u, nominal, nominal, out left, out right, out ink, out cuts)) return nominal;
+            int top = nominal;
+            if (cuts > 0)
+            {
+                // its own value is cut at the size it was designed for: a little more room, if that's all it takes
+                // (a long title or headline is cut on purpose and keeps its width)
+                int big = nominal + (nominal < Width(u) * 0.92f ? u.FI(36) : u.FI(56));   // small sizes stay small
+                int l2, r2, c2; long i2;
+                if (Probe(u, big, nominal, out l2, out r2, out i2, out c2) && c2 < cuts) { top = big; left = l2; right = r2; ink = i2; cuts = c2; }
+            }
+            int content = right - left + 1;
+            int pad = u.FI(10), headroom = (int)Math.Ceiling(Gfx.TW("0", u.Fig));
+            int min = Math.Min(top, u.Cell + u.FI(8));
+            int fit = Math.Max(min, Math.Min(top, content + 2 * pad + headroom));
+            fit += fit % 2;   // even widths: centred content stays on whole pixels
+            // check it: drawn at the fitted width nothing may get cut (some layouts inset their text more than the
+            // padding; an ellipsis has far less ink than the letters it hides). If it does, search between the fitted
+            // width and the reference for the narrowest that draws everything.
+            int refCuts = cuts;
+            long refInk = ink;
+            Func<int, bool> whole = delegate(int width)
+            {
+                int l2, r2, c2; long i2;
+                if (!Probe(u, width, nominal, out l2, out r2, out i2, out c2)) return false;
+                return (r2 - l2 + 1) >= content - 1 && r2 <= width - u.FI(6) && i2 >= refInk * 0.985 && c2 <= refCuts;
+            };
+            if (fit < top && !whole(fit))
+            {
+                int lo = fit, hi = top;
+                while (hi - lo > 3)
+                {
+                    int mid = (lo + hi) / 2; mid += mid % 2;
+                    if (whole(mid)) hi = mid; else lo = mid;
+                }
+                fit = hi;
+            }
+            lock (fitBack) fitBack[FitKey(u, fit)] = nominal;
+            return fit;
+        }
+
+        // Draws the widget at a width with the layout of `layoutAs` (its tier), and reports what it drew.
+        bool Probe(Ui u, int width, int layoutAs, out int left, out int right, out long ink, out int cuts)
+        {
+            probeWidth = width; probeAs = layoutAs;
+            int before = Gfx.Trims;
+            bool ok;
+            try { ok = Extent(u, width, out left, out right, out ink); }
+            finally { probeWidth = -1; }
+            cuts = Gfx.Trims - before;
+            return ok;
+        }
+
+        // The columns this widget draws in at a width (anything not nearly transparent).
+        bool Extent(Ui u, int width, out int left, out int right, out long ink)
+        {
+            left = -1; right = -1; ink = 0;
+            int h = u.H;
+            if (fitBmp == null || fitBmp.Width < width || fitBmp.Height < h)
+            {
+                if (fitBmp != null) fitBmp.Dispose();
+                fitBmp = new Bitmap(Math.Max(width, 600), Math.Max(h, 80), System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            }
+            try
+            {
+                using (Graphics g = Graphics.FromImage(fitBmp))
+                {
+                    g.Clear(Color.Transparent);
+                    Gfx.Prep(g);
+                    Paint(g, new Rectangle(0, 0, width, h), u, new Point(-9999, -9999), 0);
+                }
+                var bd = fitBmp.LockBits(new Rectangle(0, 0, width, h), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                try
+                {
+                    var px = new byte[bd.Stride * h];
+                    System.Runtime.InteropServices.Marshal.Copy(bd.Scan0, px, 0, px.Length);
+                    for (int x = 0; x < width; x++)
+                    {
+                        bool any = false;
+                        for (int y = 0; y < h; y++)
+                        {
+                            int a = px[y * bd.Stride + x * 4 + 3];
+                            ink += a;
+                            if (a > 8) any = true;
+                        }
+                        if (any) { if (left < 0) left = x; right = x; }
+                    }
+                }
+                finally { fitBmp.UnlockBits(bd); }
+            }
+            catch { return false; }
+            return right >= 0;
+        }
+
+        // A value that eases to its new number (DESIGN.md motion). range = the scale of the value.
+        protected float Smooth(string name, float value, float range) { return Tween.Of(Key + "." + name, value, range); }
+
+        static bool IsNumeric(string s) { return !string.IsNullOrEmpty(s) && (char.IsDigit(s[0]) || ((s[0] == '+' || s[0] == '-' || s[0] == '−') && s.Length > 1 && char.IsDigit(s[1]))); }
+
+        // The common layout: a glyph in its well, a small caption above, the value below.
+        // glyphColor: u.Accent / u.Ink = a neutral well; u.Dim / u.Faint = inactive; anything else = a state color.
+        // Sizes: compact drops the caption; numbers are set in the figure face (Bahnschrift).
         protected void InfoTile(Graphics g, Rectangle r, Ui u, string glyph, Color glyphColor, string caption, string value, Font valueFont)
         {
             RectangleF t = u.Tile(r);
-            float gs = u.F(26);
+            int tier = Tier(r, u);
+            float gs = Math.Min(t.Height - u.F(12), u.F(tier == 2 ? 30 : 26));
             var gr = new RectangleF(t.X + u.F(8), t.Y + (t.Height - gs) / 2f, gs, gs);
-            Gfx.Glyph(g, glyph, u.Glyph, glyphColor, gr);
-            float x = gr.Right + u.F(6), w = t.Right - x - u.F(8);
-            bool cap = ShowLabel && !string.IsNullOrEmpty(caption);
-            Font vf = valueFont ?? u.Title;
+            int ga = glyphColor.ToArgb();
+            bool inactive = ga == u.Dim.ToArgb() || ga == u.Faint.ToArgb();
+            bool state = !inactive && ga != u.Accent.ToArgb() && ga != u.Ink.ToArgb();
+            Color tint = state ? glyphColor : Color.Empty;
+            Viz.Well(g, gr, u, tint);
+            Gfx.Glyph(g, glyph, u.GlyphSmall, inactive ? u.Faint : Viz.WellInk(u, tint), gr);
+            float x = gr.Right + u.F(8), w = t.Right - x - u.F(10);
+            bool cap = ShowLabel && !string.IsNullOrEmpty(caption) && tier > 0;
+            Font vf = valueFont ?? (IsNumeric(value) ? u.Fig : u.Title);
             float th = cap ? u.Tiny.GetHeight() : 0, nh = vf.GetHeight();
             float y = t.Y + (t.Height - th - nh) / 2f;
             if (cap) Gfx.TextIn(g, caption, u.Tiny, u.Dim, new RectangleF(x, y, w, th), Gfx.Left);
-            Gfx.TextIn(g, value, vf, u.Ink, new RectangleF(x, y + th * 0.95f, w, nh), Gfx.Left);
+            Gfx.TextIn(g, value, vf, inactive ? u.Dim : u.Ink, new RectangleF(x, y + th * 0.9f, w, nh), Gfx.Left);
         }
 
-        // A one-icon toggle tile; "on" uses the same accent look as the Wi-Fi / Bluetooth pills.
+        // A one-icon toggle: off = the glyph at rest; on = a lit glass cell in the accent with a soft glow.
         protected static void ToggleTile(Graphics g, Rectangle r, Ui u, string glyph, bool on, float hover)
         {
             RectangleF t = u.Tile(r);
-            if (on) Theme.FillRound(g, RectangleF.Inflate(t, -u.F(3), -u.F(3)), Math.Max(2f, u.Radius - u.F(3)), Color.FromArgb(u.P.Light ? 40 : 46, u.Accent));
-            Color ink = on ? (u.P.Light ? Theme.Darken(u.Accent, 0.35f) : Theme.Lighten(u.Accent, 0.35f)) : u.Ink;
-            Gfx.Glyph(g, glyph, u.GlyphBig, ink, new RectangleF(r.X, r.Y - u.S(1.5f) * hover, r.Width, r.Height));
+            if (on)
+            {
+                var cell = RectangleF.Inflate(t, -u.F(3), -u.F(3));
+                float rad = Math.Max(3f, u.Radius - u.F(3));
+                Viz.Halo(g, RectangleF.Inflate(cell, u.F(4), u.F(2)), u.Accent, u.P.Light ? 40 : 70);
+                using (GraphicsPath p = Gfx.RoundPath(cell, rad))
+                {
+                    using (var lb = new LinearGradientBrush(RectangleF.Inflate(cell, 0, 1), Color.FromArgb(u.P.Light ? 70 : 96, u.Accent), Color.FromArgb(u.P.Light ? 40 : 52, u.Accent), 90f)) g.FillPath(lb, p);
+                    using (var lb = new LinearGradientBrush(new RectangleF(cell.X, cell.Y - 1, cell.Width, cell.Height + 2), Color.FromArgb(120, Theme.Lighten(u.Accent, 0.5f)), Color.FromArgb(20, u.Accent), 90f))
+                    using (var pen = new Pen(lb, 1f))
+                    using (GraphicsPath rp = Gfx.RoundPath(RectangleF.Inflate(cell, -0.5f, -0.5f), rad)) g.DrawPath(pen, rp);
+                }
+            }
+            Color ink = on ? (u.P.Light ? Theme.Darken(u.Accent, 0.4f) : Theme.Lighten(u.Accent, 0.55f)) : u.Ink;
+            GlyphAt(g, glyph, u.GlyphBig, ink, new RectangleF(r.X, r.Y, r.Width, r.Height), hover);
+        }
+
+        // A glyph that grows a touch with the hover spring (the tile itself lifts).
+        protected static void GlyphAt(Graphics g, string glyph, Font f, Color c, RectangleF r, float hover)
+        {
+            if (hover <= 0.001f) { Gfx.Glyph(g, glyph, f, c, r); return; }
+            GraphicsState st = g.Save();
+            float k = 1f + 0.07f * hover, cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f;
+            g.TranslateTransform(cx, cy); g.ScaleTransform(k, k); g.TranslateTransform(-cx, -cy);
+            Gfx.Glyph(g, glyph, f, c, r);
+            g.Restore(st);
+        }
+
+        // A single-glyph button tile (search, notifications, calculator...).
+        protected static void GlyphButton(Graphics g, Rectangle r, Ui u, string glyph, Color c, float hover)
+        {
+            GlyphAt(g, glyph, u.GlyphBig, c, new RectangleF(r.X, r.Y, r.Width, r.Height), hover);
+        }
+
+        // A small count next to a glyph (clipboard items, USB drives): quiet figures on a neutral pill.
+        protected static void Count(Graphics g, Rectangle r, Ui u, int n)
+        {
+            if (n <= 0) return;
+            string s = n > 9 ? "9+" : n.ToString();
+            float h = u.F(13), w = Math.Max(h, Gfx.TW(s, u.Tiny) + u.F(6));
+            var br = new RectangleF(r.X + r.Width / 2f + u.F(4), r.Y + r.Height / 2f - u.F(15), w, h);
+            Theme.FillRound(g, br, h / 2f, u.P.Light ? Color.FromArgb(235, 30, 30, 36) : Color.FromArgb(235, 236, 238, 244));
+            Gfx.TextIn(g, s, u.Tiny, u.P.Light ? Color.White : Color.FromArgb(20, 20, 24), br, Gfx.Mid);
         }
 
         protected static bool In(RectangleF r, Point p) { return r.Contains(p.X, p.Y); }
@@ -297,7 +513,7 @@ namespace StayBar
     }
 
     // Two small widgets in one tile, one per row.
-    class StackWidget : Widget
+    partial class StackWidget : Widget
     {
         public readonly Widget A, B;
 
@@ -317,7 +533,6 @@ namespace StayBar
             return u.F(18) + Gfx.TW(t, u.Bold);
         }
 
-        public override int Width(Ui u) { return (int)Math.Max(u.F(70), Math.Max(RowWidth(A, u), RowWidth(B, u)) + u.F(34)); }
 
         RectangleF Row(Rectangle r, Ui u, int i)
         {
@@ -326,21 +541,6 @@ namespace StayBar
             return new RectangleF(t.X, t.Y + u.F(2) + i * h, t.Width, h);
         }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            for (int i = 0; i < 2; i++)
-            {
-                Widget w = i == 0 ? A : B;
-                RectangleF row = Row(r, u, i);
-                if (!w.Shown(u)) continue;
-                var gr = new RectangleF(row.X + u.F(9), row.Y, u.F(16), row.Height);
-                Gfx.Glyph(g, w.LineGlyph, u.GlyphSmall, u.Dim, gr);
-                Gfx.TextIn(g, w.LineText(u), u.Bold, w.LineColor(u), new RectangleF(gr.Right + u.F(3), row.Y, row.Right - gr.Right - u.F(10), row.Height), Gfx.Left);
-            }
-            RectangleF t = u.Tile(r);
-            using (var pen = new Pen(Color.FromArgb(26, u.Ink)))
-                g.DrawLine(pen, t.X + u.F(10), t.Y + t.Height / 2f, t.Right - u.F(10), t.Y + t.Height / 2f);
-        }
 
         Widget At(Rectangle r, Point p, Ui u) { return p.Y < u.Tile(r).Y + u.Tile(r).Height / 2f ? A : B; }
 
@@ -369,25 +569,12 @@ namespace StayBar
     // ==================================================================
     // Essentials
     // ==================================================================
-    class StartWidget : Widget
+    partial class StartWidget : Widget
     {
         public StartWidget() : base("start", "Start", "Essentials", "\uE782", "Opens the Start menu. Right-click for the power user menu.") { }
-        public override int Width(Ui u) { return u.Cell; }
         public override bool RightClickIsAction { get { return true; } }
         public override bool Sizable { get { return false; } }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            float side = u.S(Config.IconSize) * 0.62f, gap = Math.Max(1.5f, side * 0.09f), sq = (side - gap) / 2f;
-            float x0 = r.X + (r.Width - side) / 2f, y0 = r.Y + (r.Height - side) / 2f - u.S(1.5f) * hover;
-            Color a = u.Accent;
-            using (var b = new LinearGradientBrush(new RectangleF(x0, y0, side, side), Theme.Lighten(a, 0.5f), a, 45f))
-                for (int i = 0; i < 4; i++)
-                {
-                    var q = new RectangleF(x0 + (i % 2) * (sq + gap), y0 + (i / 2) * (sq + gap), sq, sq);
-                    using (GraphicsPath p = Theme.Round(q, sq * 0.22f)) g.FillPath(b, p);
-                }
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p) { return "Start\nRight-click: power user menu"; }
 
@@ -398,18 +585,12 @@ namespace StayBar
         }
     }
 
-    class SearchWidget : Widget
+    partial class SearchWidget : Widget
     {
         public SearchWidget() : base("search", "Search", "Essentials", "\uE721", "StayBar's own fast app launcher (Alt+Space). Right-click for Windows Search.") { }
-        public override int Width(Ui u) { return u.Cell; }
         public override bool RightClickIsAction { get { return true; } }
         public override bool Sizable { get { return false; } }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            var gr = new RectangleF(r.X, r.Y - u.S(1.5f) * hover, r.Width, r.Height);
-            Gfx.Glyph(g, "\uE721", u.GlyphBig, u.Ink, gr);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p) { return "Search apps  (Alt+Space)\nRight-click: Windows Search"; }
 
@@ -420,9 +601,10 @@ namespace StayBar
         }
     }
 
-    class ClockWidget : Widget
+    partial class ClockWidget : Widget
     {
         public ClockWidget() : base("clock", "Clock", "Essentials", "\uE823", "A big clock with seconds and the date. Click for notifications and calendar.") { }
+        public override bool Island { get { return false; } }   // the clock sits right on the glass
 
         static string MainTime() { return Config.Clock24 ? DateTime.Now.ToString("HH:mm") : DateTime.Now.ToString("h:mm"); }
         public override string LineText(Ui u) { return MainTime() + (Config.Clock24 ? "" : " " + DateTime.Now.ToString("tt", CultureInfo.InvariantCulture)); }
@@ -430,30 +612,7 @@ namespace StayBar
         static string Secs() { return ":" + DateTime.Now.ToString("ss"); }
         static string Date() { return DateTime.Now.ToString("ddd d MMM", CultureInfo.CurrentCulture); }
 
-        public override int Width(Ui u)
-        {
-            float t = Gfx.TW(Config.Clock24 ? "00:00" : "00:00", u.Big) + (Config.Seconds ? Gfx.TW(":00", u.Sec) + u.S(3) : 0);
-            if (!Config.Clock24) t += Gfx.TW(" PM", u.Tiny);
-            return (int)Math.Max(t, Config.ShowDate ? Gfx.TW("Wed 30 Sep", u.Text) : 0) + u.S(30);
-        }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            string main = MainTime(), sec = Config.Seconds ? Secs() : "", ampm = Config.Clock24 ? "" : " " + DateTime.Now.ToString("tt", CultureInfo.InvariantCulture);
-            float mw = Gfx.TW(main, u.Big), sw = sec.Length > 0 ? Gfx.TW(sec, u.Sec) + u.S(2) : 0, aw = ampm.Length > 0 ? Gfx.TW(ampm, u.Tiny) : 0;
-            float bh = u.Big.GetHeight(), dh = Config.ShowDate ? u.Text.GetHeight() * 0.95f : 0;
-            float x = r.X + (r.Width - mw - sw - aw) / 2f;
-            float y = r.Y + (r.Height - bh * 0.82f - dh) / 2f - bh * 0.1f;
-            if (!Config.ShowDate) y = r.Y + (r.Height - bh) / 2f;
-            Gfx.Text(g, main, u.Big, u.Ink, x, y);
-            if (sec.Length > 0) Gfx.Text(g, sec, u.Sec, u.Dim, x + mw + u.S(2), y + bh - u.Sec.GetHeight() - bh * 0.12f);
-            if (aw > 0) Gfx.Text(g, ampm, u.Tiny, u.Dim, x + mw + sw, y + bh - u.Tiny.GetHeight() - bh * 0.14f);
-            if (Config.ShowDate)
-            {
-                string d = Date();
-                Gfx.Text(g, d, u.Text, u.Dim, r.X + (r.Width - Gfx.TW(d, u.Text)) / 2f, y + bh * 0.86f);
-            }
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p) { return DateTime.Now.ToString("D") + "\nClick: notifications and calendar"; }
 
@@ -473,7 +632,7 @@ namespace StayBar
         }
     }
 
-    class QuickWidget : Widget
+    partial class QuickWidget : Widget
     {
         public QuickWidget() : base("quick", "Quick settings", "Essentials", "\uE9E9", "Wi-Fi, sound and battery icons that open Windows quick settings.") { }
         public override bool Sizable { get { return false; } }
@@ -494,16 +653,7 @@ namespace StayBar
             return list;
         }
 
-        public override int Width(Ui u) { return Glyphs().Count * u.FI(28) + u.S(16); }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            List<string> glyphs = Glyphs();
-            int gw = u.FI(28);
-            float gx = r.X + (r.Width - glyphs.Count * gw) / 2f;
-            for (int i = 0; i < glyphs.Count; i++)
-                Gfx.Glyph(g, glyphs[i], u.Glyph, u.Ink, new RectangleF(gx + i * gw, r.Y, gw, r.Height));
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -519,21 +669,13 @@ namespace StayBar
         }
     }
 
-    class KeyboardWidget : Widget
+    partial class KeyboardWidget : Widget
     {
         public KeyboardWidget() : base("keyboard", "Keyboard language", "Essentials", "\uE765", "Shows the input language (ENG, UKR, ESP...). Click to switch.") { }
-        public override int Width(Ui u) { return Math.Max(u.FI(50), (int)Gfx.TW(Keyboard.Code, u.Bold) + u.S(22)); }
         public override bool RightClickIsAction { get { return true; } }
         public override bool Sizable { get { return false; } }
         public override string LineText(Ui u) { return Keyboard.Code + (Keyboard.Region.Length > 0 ? " " + Keyboard.Region : ""); }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            float th = u.Bold.GetHeight(), sh = u.Tiny.GetHeight();
-            float y = r.Y + (r.Height - th - sh * 0.9f) / 2f;
-            Gfx.TextIn(g, Keyboard.Code, u.Bold, u.Ink, new RectangleF(r.X, y, r.Width, th), Gfx.Mid);
-            Gfx.TextIn(g, Keyboard.Region, u.Tiny, u.Dim, new RectangleF(r.X, y + th * 0.92f, r.Width, sh), Gfx.Mid);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p) { return "Keyboard: " + Keyboard.Code + (Keyboard.Region.Length > 0 ? " (" + Keyboard.Region + ")" : "") + "\nClick or Win+Space to switch"; }
 
@@ -544,16 +686,11 @@ namespace StayBar
         }
     }
 
-    class BellWidget : Widget
+    partial class BellWidget : Widget
     {
         public BellWidget() : base("bell", "Notifications", "Essentials", "\uEA8F", "Opens the notification center.") { }
-        public override int Width(Ui u) { return u.Cell; }
         public override bool RightClickIsAction { get { return true; } }
         public override bool Sizable { get { return false; } }
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            Gfx.Glyph(g, "\uEA8F", u.GlyphBig, u.Ink, new RectangleF(r.X, r.Y - u.S(1.5f) * hover, r.Width, r.Height));
-        }
         public override string Tip(Ui u, Rectangle r, Point p) { return "Notifications  (Win+N)"; }
         public override void Click(BarForm bar, Rectangle r, Point p, MouseButtons b)
         {
@@ -562,19 +699,12 @@ namespace StayBar
         }
     }
 
-    class DesktopWidget : Widget
+    partial class DesktopWidget : Widget
     {
         public DesktopWidget() : base("desktop", "Show desktop", "Essentials", "\uE7F4", "A thin strip at the very edge. Click to show the desktop.") { }
         public override bool Bare { get { return true; } }
         public override bool Shown(Ui u) { return !Config.IsDock; }   // the dock ends macOS style (Win+D or the hot corner still work)
         public override bool Sizable { get { return false; } }
-        public override int Width(Ui u) { return u.S(10); }
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            float cx = r.X + r.Width / 2f;
-            using (var pen = new Pen(Color.FromArgb((int)(40 + 120 * hover), u.Ink), Math.Max(1f, u.S(1))))
-                g.DrawLine(pen, cx, r.Y + r.Height * 0.3f, cx, r.Y + r.Height * 0.7f);
-        }
         public override string Tip(Ui u, Rectangle r, Point p) { return "Show desktop  (Win+D)"; }
         public override void Click(BarForm bar, Rectangle r, Point p, MouseButtons b)
         {
@@ -585,13 +715,11 @@ namespace StayBar
     // ==================================================================
     // Media
     // ==================================================================
-    class MediaWidget : Widget
+    partial class MediaWidget : Widget
     {
         public MediaWidget() : base("media", "Now playing", "Media", "\uE8D6", "Song, artist, album art and play/pause/next for Spotify, browsers and any player. Hides when nothing plays.") { }
         public override bool Shown(Ui u) { return Media.Now != null; }
         public override bool Live { get { MediaInfo m = Media.Now; return m != null && m.Playing; } }
-        public override int Width(Ui u) { return u.FI(236); }
-        public override int CompactWidth(Ui u) { return u.FI(142); }
 
         RectangleF[] Buttons(Rectangle r, Ui u)
         {
@@ -603,69 +731,6 @@ namespace StayBar
             return res;
         }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            MediaInfo m = Media.Now;
-            if (m == null) return;
-            RectangleF t = u.Tile(r);
-            if (m.ArtColor != Color.Empty)
-            {
-                using (GraphicsPath tp = Theme.Round(t, u.Radius))
-                using (var lb = new LinearGradientBrush(t, Color.FromArgb(u.P.Light ? 60 : 85, m.ArtColor), Color.FromArgb(0, m.ArtColor), 0f))
-                    g.FillPath(lb, tp);
-            }
-            float side = t.Height - u.F(14);
-            var art = new RectangleF(t.X + u.F(7), t.Y + (t.Height - side) / 2f, side, side);
-            float ar = Math.Max(u.S(4), u.Radius * 0.6f);
-            if (m.Art != null)
-            {
-                using (GraphicsPath ap = Theme.Round(art, ar))
-                {
-                    Region old = g.Clip;
-                    g.SetClip(ap, CombineMode.Intersect);
-                    g.DrawImage(m.Art, art);
-                    g.Clip = old;
-                }
-            }
-            else
-            {
-                Theme.FillRound(g, art, ar, Color.FromArgb(70, u.Accent));
-                Gfx.Glyph(g, "\uE8D6", u.Glyph, u.Ink, art);
-            }
-
-            RectangleF[] btn = Buttons(r, u);
-            float tx = art.Right + u.F(9), tw = btn[0].X - tx - u.F(3);
-            float th = u.Bold.GetHeight(), ah = u.Small.GetHeight();
-            float ty = t.Y + (t.Height - th - ah - u.F(6)) / 2f;
-            bool text = tw > u.F(28);   // compact tile: just art + buttons
-            if (text) Gfx.TextIn(g, m.Title.Length > 0 ? m.Title : m.AppName, u.Bold, u.Ink, new RectangleF(tx, ty, tw, th), Gfx.Left);
-            if (text) Gfx.TextIn(g, m.Artist.Length > 0 ? m.Artist : m.AppName, u.Small, u.Dim, new RectangleF(tx, ty + th, tw, ah), Gfx.Left);
-            if (text && m.DurSec > 1)
-            {
-                float pw = tw - u.F(4), ph = Math.Max(2f, u.F(2.5f));
-                var pr = new RectangleF(tx, ty + th + ah + u.F(3), pw, ph);
-                Gfx.Meter(g, pr, (float)(100 * m.Position / m.DurSec), u.P.Light ? Color.FromArgb(200, u.Ink) : Color.FromArgb(220, 255, 255, 255), u.P.Track);
-            }
-
-            for (int i = 0; i < 3; i++)
-            {
-                RectangleF b = btn[i];
-                if (i == 1)
-                {
-                    float d = b.Width * 0.92f;
-                    var c = new RectangleF(b.X + (b.Width - d) / 2, b.Y + (b.Height - d) / 2, d, d);
-                    Color fill = In(b, mouse) ? (u.P.Light ? Theme.Lighten(u.Ink, 0.2f) : Color.White) : (u.P.Light ? u.Ink : Color.FromArgb(236, 255, 255, 255));
-                    using (var br = new SolidBrush(fill)) g.FillEllipse(br, c);
-                    Gfx.MediaIcon(g, c, m.Playing ? 2 : 1, u.P.Light ? Color.White : Color.FromArgb(16, 16, 20));
-                }
-                else
-                {
-                    HoverDot(g, RectangleF.Inflate(b, -u.F(2), -u.F(2)), mouse, u);
-                    bool en = i == 0 ? m.CanPrev : m.CanNext;
-                    Gfx.MediaIcon(g, b, i == 0 ? 0 : 3, en ? u.Ink : u.Faint);
-                }
-            }
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -692,7 +757,7 @@ namespace StayBar
     }
 
     // Shared look for the volume and brightness tiles: icon, name, %, fat slider.
-    abstract class SliderWidget : Widget
+    abstract partial class SliderWidget : Widget
     {
         protected SliderWidget(string id, string name, string glyph, string desc) : base(id, name, "Media", glyph, desc) { }
         protected abstract float Value { get; }
@@ -701,16 +766,14 @@ namespace StayBar
         protected abstract string GlyphNow { get; }
         protected virtual bool Dimmed { get { return false; } }
 
-        public override int Width(Ui u) { return u.FI(170); }
-        public override int CompactWidth(Ui u) { return u.FI(118); }
         public override string LineText(Ui u) { return Value < 0 ? "…" : (int)Math.Round(Value) + "%"; }
         public override string LineGlyph { get { return GlyphNow; } }
 
         RectangleF Track(Rectangle r, Ui u)
         {
             RectangleF t = u.Tile(r);
-            float pad = u.F(11), h = Math.Max(u.F(9), 5f);
-            return new RectangleF(t.X + pad, t.Bottom - u.F(10) - h, t.Width - pad * 2, h);
+            float pad = u.F(10), h = Math.Max(u.F(6), 4f);
+            return new RectangleF(t.X + pad, t.Bottom - u.F(11) - h, t.Width - pad * 2, h);
         }
 
         protected RectangleF GlyphBox(Rectangle r, Ui u)
@@ -720,25 +783,6 @@ namespace StayBar
             return new RectangleF(t.X + u.F(6), t.Y + u.F(4), s, s);
         }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            RectangleF t = u.Tile(r), gb = GlyphBox(r, u), tr = Track(r, u);
-            HoverDot(g, gb, mouse, u);
-            Gfx.Glyph(g, GlyphNow, u.GlyphSmall, Dimmed ? u.Dim : u.Ink, gb);
-            float ly = gb.Y + (gb.Height - u.Bold.GetHeight()) / 2f;
-            string pct = Value < 0 ? "…" : (int)Math.Round(Value) + "%";
-            float pw = Gfx.TW(pct, u.Small);
-            Gfx.TextIn(g, Label, u.Bold, u.Ink, new RectangleF(gb.Right + u.F(3), ly, tr.Right - gb.Right - pw - u.F(8), u.Bold.GetHeight()), Gfx.Left);
-            Gfx.Text(g, pct, u.Small, u.Dim, tr.Right - pw, gb.Y + (gb.Height - u.Small.GetHeight()) / 2f + u.F(1));
-            Color fill = Dimmed ? u.Faint : u.Accent;
-            Gfx.Meter(g, tr, Math.Max(0, Value), fill, u.P.Track);
-            if (In(RectangleF.Inflate(tr, 0, u.F(6)), mouse) && Value >= 0)
-            {
-                float kx = tr.X + tr.Width * Math.Max(0, Math.Min(100, Value)) / 100f, kd = tr.Height + u.F(5);
-                using (var b = new SolidBrush(u.P.Light ? Color.White : Color.FromArgb(250, 255, 255, 255)))
-                    g.FillEllipse(b, Math.Max(tr.X, Math.Min(tr.Right - kd, kx - kd / 2)), tr.Y + tr.Height / 2 - kd / 2, kd, kd);
-            }
-        }
 
         public override bool SliderAt(Ui u, Rectangle r, Point p) { return In(RectangleF.Inflate(Track(r, u), u.F(4), u.F(7)), p); }
 
@@ -756,7 +800,7 @@ namespace StayBar
         }
     }
 
-    class VolumeWidget : SliderWidget
+    partial class VolumeWidget : SliderWidget
     {
         public VolumeWidget() : base("volume", "Volume", "\uE767", "Volume slider. Drag it, or scroll over it. Click the speaker to mute.") { }
         protected override float Value { get { return Audio.Volume; } }
@@ -786,7 +830,7 @@ namespace StayBar
         }
     }
 
-    class BrightnessWidget : SliderWidget
+    partial class BrightnessWidget : SliderWidget
     {
         public BrightnessWidget() : base("brightness", "Brightness", "\uE706", "Screen brightness for laptops and monitors that support it. Scroll or drag.") { }
         public override bool RightClickIsAction { get { return true; } }
@@ -807,7 +851,7 @@ namespace StayBar
     // System
     // ==================================================================
     // A ring gauge, a title, a big number and a sparkline.
-    abstract class RingWidget : Widget
+    abstract partial class RingWidget : Widget
     {
         protected RingWidget(string id, string name, string cat, string glyph, string desc) : base(id, name, cat, glyph, desc) { }
         protected abstract float Pct { get; }
@@ -817,45 +861,10 @@ namespace StayBar
         protected virtual History Hist { get { return null; } }
         protected virtual Color RingColor(Ui u) { return Gfx.Load(Pct, u.Accent); }
 
-        public override int Width(Ui u) { return u.FI(124); }
-        public override string[] Styles { get { return Hist == null ? null : new[] { "Ring and graph", "Ring only" }; } }
         public override bool HasLabel { get { return true; } }
         public override string LineText(Ui u) { return Big; }
         public override Color LineColor(Ui u) { return Pct > 65 ? RingColor(u) : u.Ink; }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            RectangleF t = u.Tile(r);
-            float d = t.Height - u.F(14), rw = Math.Max(2.5f, u.F(3.6f));
-            var c = new PointF(t.X + u.F(8) + d / 2, t.Y + t.Height / 2);
-            Gfx.Ring(g, c, d / 2 - rw / 2, rw, Pct, RingColor(u), u.P.Track);
-            string center = Center;
-            Font cf = center.Length <= 3 ? u.Bold : u.Tiny;
-            Gfx.TextIn(g, center, cf, u.Ink, new RectangleF(c.X - d / 2, c.Y - cf.GetHeight() / 2, d, cf.GetHeight()), Gfx.Mid);
-            float x = c.X + d / 2 + u.F(8), w = t.Right - x - u.F(9);
-            float capH = u.Tiny.GetHeight(), bigH = u.Title.GetHeight();
-            History h = Style == "Ring only" ? null : Hist;
-            bool label = ShowLabel;
-            if (!label) capH = 0;
-            if (h != null)
-            {
-                // number + caption on one line, a generous graph underneath
-                float y = t.Y + u.F(5);
-                Gfx.TextIn(g, Big, u.Title, u.Ink, new RectangleF(x, y, w, bigH), Gfx.Left);
-                // the caption shares the line with the number; leave it out when they'd overlap
-                if (label && Gfx.TW(Big, u.Title) + Gfx.TW(Caption, u.Tiny) + u.F(6) <= w)
-                    Gfx.TextIn(g, Caption, u.Tiny, u.Dim, new RectangleF(x, y + (bigH - u.Tiny.GetHeight()) / 2 + u.F(1), w, u.Tiny.GetHeight()), Gfx.Right);
-                float sy = y + bigH + u.F(1);
-                var sr = new RectangleF(x, sy, w, Math.Max(4, t.Bottom - u.F(7) - sy));
-                Gfx.Spark(g, sr, h.Data, h.Count, 100, RingColor(u), true);
-            }
-            else
-            {
-                float y = t.Y + (t.Height - capH - bigH) / 2f;
-                if (label) Gfx.TextIn(g, Caption, u.Tiny, u.Dim, new RectangleF(x, y, w, capH), Gfx.Left);
-                Gfx.TextIn(g, Big, u.Title, u.Ink, new RectangleF(x, y + capH * 0.95f, w, bigH), Gfx.Left);
-            }
-        }
 
         public override void Click(BarForm bar, Rectangle r, Point p, MouseButtons b)
         {
@@ -863,7 +872,7 @@ namespace StayBar
         }
     }
 
-    class CpuWidget : RingWidget
+    partial class CpuWidget : RingWidget
     {
         public CpuWidget() : base("cpu", "CPU", "System", "\uE950", "CPU load with a live graph, and the temperature when Windows reports one.") { }
         protected override float Pct { get { return Sys.Cpu; } }
@@ -878,7 +887,7 @@ namespace StayBar
         }
     }
 
-    class RamWidget : RingWidget
+    partial class RamWidget : RingWidget
     {
         public RamWidget() : base("ram", "Memory", "System", "\uE964", "How much RAM is in use, with a graph.") { }
         protected override float Pct { get { return Sys.Ram; } }
@@ -889,7 +898,7 @@ namespace StayBar
         public override string Tip(Ui u, Rectangle r, Point p) { return "RAM " + (int)Sys.Ram + "%  (" + Sys.RamUsedGb.ToString("0.0") + " of " + Sys.RamTotalGb.ToString("0") + " GB)\nClick: Task Manager"; }
     }
 
-    class GpuWidget : RingWidget
+    partial class GpuWidget : RingWidget
     {
         public GpuWidget() : base("gpu", "GPU", "System", "\uE7F4", "Graphics card load (the same number Task Manager shows).") { }
         protected override float Pct { get { return Math.Max(0, Sys.Gpu); } }
@@ -900,7 +909,7 @@ namespace StayBar
         public override string Tip(Ui u, Rectangle r, Point p) { return "GPU " + (Sys.Gpu < 0 ? "starting…" : (int)Sys.Gpu + "%") + "\nClick: Task Manager"; }
     }
 
-    class DiskWidget : RingWidget
+    partial class DiskWidget : RingWidget
     {
         public DiskWidget() : base("disk", "Disk space", "System", "\uEDA2", "Free space on the Windows drive.") { }
         protected override float Pct { get { return Disk.TotalGb > 0 ? (float)(100 * (1 - Disk.FreeGb / Disk.TotalGb)) : 0; } }
@@ -911,36 +920,29 @@ namespace StayBar
         public override void Click(BarForm bar, Rectangle r, Point p, MouseButtons b) { if (b == MouseButtons.Left) Win.Launch("shell:MyComputerFolder"); }
     }
 
-    class StatsWidget : Widget
+    partial class StatsWidget : Widget
     {
         public StatsWidget() : base("stats", "CPU + RAM bars", "System", "\uE9D9", "Two compact meters for CPU and memory.") { }
-        public override int Width(Ui u) { return u.FI(124); }
         public override string LineText(Ui u) { return "CPU " + (int)Math.Round(Sys.Cpu) + "%  RAM " + (int)Math.Round(Sys.Ram) + "%"; }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            RectangleF t = u.Tile(r);
-            float rowH = t.Height / 2f;
-            Meter(g, u, "CPU", Sys.Cpu, t.X + u.F(10), t.Y + rowH * 0.5f + u.F(1), t.Width - u.F(20));
-            Meter(g, u, "RAM", Sys.Ram, t.X + u.F(10), t.Y + rowH * 1.5f - u.F(1), t.Width - u.F(20));
-        }
 
         static void Meter(Graphics g, Ui u, string label, float pct, float x, float cy, float w)
         {
             pct = Math.Max(0, Math.Min(100, pct));
             float lw = u.F(30), vw = u.F(32), bw = w - lw - vw - u.F(4), bh = Math.Max(3f, u.F(4));
-            float th = u.Small.GetHeight();
-            Gfx.Text(g, label, u.Small, u.Dim, x, cy - th / 2f);
+            float th = u.Tiny.GetHeight();
+            Gfx.Text(g, label, u.Tiny, u.Dim, x, cy - th / 2f);
             string v = (int)Math.Round(pct) + "%";
-            Gfx.Text(g, v, u.Bold, u.Ink, x + w - Gfx.TW(v, u.Bold), cy - u.Bold.GetHeight() / 2f);
-            Gfx.Meter(g, new RectangleF(x + lw, cy - bh / 2f, bw, bh), pct, Gfx.Load(pct, u.Accent), u.P.Track);
+            Gfx.Text(g, v, u.FigSmall, u.Ink, x + w - Gfx.TW(v, u.FigSmall), cy - u.FigSmall.GetHeight() / 2f);
+            Theme.FillRound(g, new RectangleF(x + lw, cy - bh / 2f, bw, bh), bh / 2f, u.P.Track);
+            Viz.Segments(g, new RectangleF(x + lw, cy - bh / 2f, bw, bh), 10, pct / 10f, Gfx.Load(pct, u.Accent), u);
         }
 
         public override string Tip(Ui u, Rectangle r, Point p) { return "CPU " + (int)Sys.Cpu + "%   RAM " + (int)Sys.Ram + "%\nClick: Task Manager"; }
         public override void Click(BarForm bar, Rectangle r, Point p, MouseButtons b) { if (b == MouseButtons.Left) Win.Launch("taskmgr.exe"); }
     }
 
-    class BatteryWidget : Widget
+    partial class BatteryWidget : Widget
     {
         public BatteryWidget() : base("battery", "Battery", "System", "\uE83F", "Charge level and time left. Only on PCs with a battery.") { }
 
@@ -958,7 +960,6 @@ namespace StayBar
         }
 
         public override bool Available { get { return Svc.Demo || Battery() != null; } }
-        public override int Width(Ui u) { return u.FI(116); }
         public override bool HasLabel { get { return true; } }
         public override string LineText(Ui u) { float pct; bool c, pl; int s; Read(out pct, out c, out pl, out s); return (int)Math.Round(pct) + "%" + (c ? " ⚡" : ""); }
 
@@ -980,22 +981,6 @@ namespace StayBar
             return "On battery";
         }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            float pct; bool charging, plugged; int secs;
-            Read(out pct, out charging, out plugged, out secs);
-            RectangleF t = u.Tile(r);
-            float bw = u.F(26), bh = u.F(13);
-            var br = new RectangleF(t.X + u.F(11), t.Y + (t.Height - bh) / 2f, bw, bh);
-            Gfx.Battery(g, br, pct, charging || plugged, u.Ink, u.Accent);
-            if (charging || plugged) Gfx.Glyph(g, "\uE945", u.GlyphTiny, u.P.Light ? Color.White : Color.FromArgb(20, 20, 24), br);
-            float x = br.Right + u.F(9), w = t.Right - x - u.F(8);
-            float th = u.Title.GetHeight(), sh = u.Tiny.GetHeight();
-            float y = t.Y + (t.Height - th - sh) / 2f;
-            if (!ShowLabel) y = t.Y + (t.Height - th) / 2f;
-            Gfx.TextIn(g, (int)Math.Round(pct) + "%", u.Title, u.Ink, new RectangleF(x, y, w, th), Gfx.Left);
-            if (ShowLabel) Gfx.TextIn(g, Sub(pct, charging, plugged, secs), u.Tiny, u.Dim, new RectangleF(x, y + th * 0.95f, w, sh), Gfx.Left);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -1010,7 +995,7 @@ namespace StayBar
     // ==================================================================
     // Network
     // ==================================================================
-    class ConnectWidget : Widget
+    partial class ConnectWidget : Widget
     {
         public ConnectWidget() : base("connect", "Wi-Fi & Bluetooth", "Network", "\uE701", "Two pill buttons: tap to turn Wi-Fi or Bluetooth on and off, the arrow opens settings.") { }
 
@@ -1018,11 +1003,6 @@ namespace StayBar
         static bool HasBt { get { return Svc.Demo || Radios.Bt != -1; } }
         public override bool Shown(Ui u) { return HasWifi || HasBt; }
 
-        public override int Width(Ui u)
-        {
-            int n = (HasWifi ? 1 : 0) + (HasBt ? 1 : 0);
-            return n * u.FI(64) + Math.Max(0, n - 1) * u.FI(6) + u.FI(18);
-        }
 
         List<KeyValuePair<bool, RectangleF>> Pills(Rectangle r, Ui u)
         {
@@ -1035,27 +1015,6 @@ namespace StayBar
             return list;
         }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            foreach (var kv in Pills(r, u))
-            {
-                bool wifi = kv.Key;
-                RectangleF pr = kv.Value;
-                int state = Svc.Demo ? 1 : wifi ? Radios.Wifi : Radios.Bt;
-                bool on = state == 1;
-                float rad = pr.Height / 2f;
-                if (on) Theme.FillRound(g, pr, rad, Color.FromArgb(u.P.Light ? 40 : 46, u.Accent));
-                if (In(pr, mouse)) Theme.FillRound(g, pr, rad, u.P.Hover);
-                Theme.StrokeRound(g, RectangleF.Inflate(pr, -0.5f, -0.5f), rad, on ? Color.FromArgb(210, u.Accent) : Color.FromArgb(70, u.Ink), Math.Max(1f, u.F(1.2f)));
-                float split = pr.X + pr.Width * 0.58f;
-                using (var pen = new Pen(on ? Color.FromArgb(90, u.Accent) : Color.FromArgb(40, u.Ink), 1f))
-                    g.DrawLine(pen, split, pr.Y + pr.Height * 0.28f, split, pr.Bottom - pr.Height * 0.28f);
-                string glyph = wifi ? (Radios.Network == "Ethernet" && !on ? "\uE839" : "\uE701") : "\uE702";
-                Color ink = on ? (u.P.Light ? Theme.Darken(u.Accent, 0.35f) : Theme.Lighten(u.Accent, 0.35f)) : u.Dim;
-                Gfx.Glyph(g, glyph, u.GlyphSmall, ink, new RectangleF(pr.X + u.F(2), pr.Y, split - pr.X - u.F(2), pr.Height));
-                Gfx.Glyph(g, "\uE76C", u.GlyphTiny, ink, new RectangleF(split, pr.Y, pr.Right - split - u.F(2), pr.Height));
-            }
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -1088,26 +1047,11 @@ namespace StayBar
         }
     }
 
-    class NetWidget : Widget
+    partial class NetWidget : Widget
     {
         public NetWidget() : base("net", "Network speed", "Network", "\uE8CB", "Live download and upload speed with a graph.") { }
-        public override int Width(Ui u) { return u.FI(132); }
         public override string LineText(Ui u) { return "↓ " + Sys.Rate(Sys.Down); }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            RectangleF t = u.Tile(r);
-            float max = Math.Max(Sys.DownH.Max(), Sys.UpH.Max());
-            var sr = new RectangleF(t.X + u.F(4), t.Y + t.Height * 0.35f, t.Width - u.F(8), t.Height * 0.6f);
-            Gfx.Spark(g, sr, Sys.DownH.Data, Sys.DownH.Count, Math.Max(1, max), Color.FromArgb(150, u.Accent), true);
-            Gfx.Spark(g, sr, Sys.UpH.Data, Sys.UpH.Count, Math.Max(1, max), Color.FromArgb(110, u.Ink), false);
-            float lh = u.Bold.GetHeight(), x = t.X + u.F(10), gw = u.F(16);
-            float y = t.Y + (t.Height - lh * 2) / 2f;
-            Gfx.Glyph(g, "\uE896", u.GlyphTiny, u.Accent, new RectangleF(x, y, gw, lh));
-            Gfx.Text(g, Sys.Rate(Sys.Down), u.Bold, u.Ink, x + gw, y);
-            Gfx.Glyph(g, "\uE898", u.GlyphTiny, u.Dim, new RectangleF(x, y + lh, gw, lh));
-            Gfx.Text(g, Sys.Rate(Sys.Up), u.Bold, u.Dim, x + gw, y + lh);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p) { return "Download " + Sys.Rate(Sys.Down) + "\nUpload " + Sys.Rate(Sys.Up) + (Radios.Network.Length > 0 ? "\n" + Radios.Network : ""); }
         public override void Click(BarForm bar, Rectangle r, Point p, MouseButtons b) { if (b == MouseButtons.Left) Win.Launch("ms-settings:network-status"); }
@@ -1116,36 +1060,52 @@ namespace StayBar
     // ==================================================================
     // Time & weather
     // ==================================================================
-    class WeatherWidget : Widget
+    partial class WeatherWidget : Widget
     {
         public WeatherWidget() : base("weather", "Weather", "Time & weather", "\uE753", "Current weather and a 7-day forecast from Open-Meteo. Set your city in Settings.") { }
-        public override int Width(Ui u) { return u.FI(132); }
-        public override int CompactWidth(Ui u) { return u.FI(88); }
 
         public static string Deg(double v) { return ((int)Math.Round(v)) + "°"; }
         public override bool HasLabel { get { return true; } }
         public override string LineText(Ui u) { WeatherInfo w = Weather.Now; return w == null || w.Error != null ? "–°" : Deg(w.Temp) + " " + Weather.Text(w.Code); }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
+
+        // The tile's sky: a faint light that matches the weather, rain or snow drifting through it.
+        static void Scene(Graphics g, RectangleF t, int kind, bool day, Ui u)
         {
-            WeatherInfo w = Weather.Now;
-            RectangleF t = u.Tile(r);
-            float isz = t.Height - u.F(12);
-            var ir = new RectangleF(t.X + u.F(8), t.Y + (t.Height - isz) / 2f - u.S(1) * hover, isz, isz);
-            float x = ir.Right + u.F(7), wdt = t.Right - x - u.F(8);
-            float th = u.Title.GetHeight() * 1.12f, sh = u.Tiny.GetHeight();
-            float y = t.Y + (t.Height - th - sh) / 2f;
-            if (w == null || w.Error != null)
+            Color sky;
+            switch (kind)
             {
-                Gfx.Weather(g, ir, 2, true, u.Faint);
-                Gfx.TextIn(g, "–°", u.Title, u.Dim, new RectangleF(x, y, wdt, th), Gfx.Left);
-                Gfx.TextIn(g, w == null ? "Loading…" : w.Error, u.Tiny, u.Dim, new RectangleF(x, y + th, wdt, sh), Gfx.Left);
-                return;
+                case 0: case 1: sky = day ? Color.FromArgb(90, 170, 255) : Color.FromArgb(90, 100, 200); break;
+                case 4: case 5: sky = Color.FromArgb(80, 130, 200); break;
+                case 6: sky = Color.FromArgb(200, 220, 255); break;
+                case 7: sky = Color.FromArgb(130, 100, 200); break;
+                default: sky = Color.FromArgb(160, 170, 190); break;
             }
-            Gfx.Weather(g, ir, Weather.Kind(w.Code), w.Day, u.Ink);
-            if (!ShowLabel) y = t.Y + (t.Height - th) / 2f;
-            Gfx.TextIn(g, Deg(w.Temp), Gfx.FontOf("Segoe UI Semibold", u.Title.Size * 1.18f), u.Ink, new RectangleF(x, y - u.F(1), wdt, th), Gfx.Left);
-            if (ShowLabel) Gfx.TextIn(g, Weather.Text(w.Code), u.Tiny, u.Dim, new RectangleF(x, y + th, wdt, sh), Gfx.Left);
+            int a = u.P.Light ? 40 : 56;
+            using (GraphicsPath tp = Gfx.RoundPath(t, u.Radius))
+            {
+                Region old = g.Clip;
+                g.SetClip(tp, CombineMode.Intersect);
+                using (var lb = new LinearGradientBrush(new RectangleF(t.X, t.Y - 1, t.Width, t.Height + 2), Color.FromArgb(a, sky), Color.FromArgb(0, sky), 90f)) g.FillRectangle(lb, t);
+                if (kind >= 4 && kind <= 7)
+                {
+                    // rain streaks or snow flakes, stepped by the main tick (no extra timer)
+                    long step = Environment.TickCount / 500;
+                    var rnd = new Random(kind * 7919);
+                    bool snow = kind == 6;
+                    using (var pen = new Pen(Color.FromArgb(u.P.Light ? 70 : 90, snow ? Color.White : Color.FromArgb(170, 205, 255)), Math.Max(1f, u.F(1))))
+                    using (var b = new SolidBrush(Color.FromArgb(u.P.Light ? 110 : 150, 255, 255, 255)))
+                        for (int i = 0; i < 9; i++)
+                        {
+                            float px = t.X + t.Width * (float)rnd.NextDouble();
+                            float speed = (float)(0.25 + rnd.NextDouble() * 0.2);
+                            float py = t.Y + ((float)rnd.NextDouble() * t.Height + step * speed * u.F(snow ? 4 : 9)) % t.Height;
+                            if (snow) { float d = u.F(2); g.FillEllipse(b, px, py, d, d); }
+                            else g.DrawLine(pen, px, py, px - u.F(1.5f), py + u.F(4));
+                        }
+                }
+                g.Clip = old;
+            }
         }
 
         public override string Tip(Ui u, Rectangle r, Point p)
@@ -1169,10 +1129,9 @@ namespace StayBar
         }
     }
 
-    class CalendarWidget : Widget
+    partial class CalendarWidget : Widget
     {
         public CalendarWidget() : base("calendar", "Week strip", "Time & weather", "\uE787", "This week at a glance, today highlighted. Click for the month calendar.") { }
-        public override int Width(Ui u) { return u.FI(7 * 25 + 20); }
 
         public static DateTime WeekStart(DateTime d)
         {
@@ -1180,26 +1139,6 @@ namespace StayBar
             return d.Date.AddDays(-diff);
         }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            RectangleF t = u.Tile(r);
-            DateTime today = DateTime.Today, start = WeekStart(today);
-            float cw = u.F(25), x0 = t.X + (t.Width - cw * 7) / 2f;
-            float th = u.Tiny.GetHeight(), nh = u.Bold.GetHeight();
-            float y = t.Y + (t.Height - th - nh - u.F(2)) / 2f;
-            for (int i = 0; i < 7; i++)
-            {
-                DateTime d = start.AddDays(i);
-                var col = new RectangleF(x0 + i * cw, y, cw, th + nh + u.F(2));
-                bool isToday = d == today, weekend = i >= 5;
-                if (isToday) Theme.FillRound(g, RectangleF.Inflate(col, -u.F(1.5f), u.F(3)), u.F(8), u.Accent);
-                Color top = isToday ? Gfx.On(u.Accent) : weekend ? u.Faint : u.Dim;
-                Color num = isToday ? Gfx.On(u.Accent) : weekend ? u.Dim : u.Ink;
-                string wd = d.ToString("ddd", CultureInfo.CurrentCulture).Substring(0, 1).ToUpperInvariant();
-                Gfx.TextIn(g, wd, u.Tiny, top, new RectangleF(col.X, col.Y, cw, th), Gfx.Mid);
-                Gfx.TextIn(g, d.Day.ToString(), u.Bold, num, new RectangleF(col.X, col.Y + th + u.F(1), cw, nh), Gfx.Mid);
-            }
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p) { return DateTime.Now.ToString("D") + "\nWeek " + CultureInfo.InvariantCulture.Calendar.GetWeekOfYear(DateTime.Today, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday) + "  ·  click for the month"; }
 
@@ -1209,7 +1148,7 @@ namespace StayBar
         }
     }
 
-    class WorldClockWidget : Widget
+    partial class WorldClockWidget : Widget
     {
         public WorldClockWidget() : base("worldclock", "World clocks", "Time & weather", "\uE774", "Up to three other time zones. Pick them in Settings > Widgets.") { }
 
@@ -1297,31 +1236,7 @@ namespace StayBar
         }
 
         public override bool Shown(Ui u) { return MyZones().Count > 0; }
-        public override int Width(Ui u) { return Math.Max(1, MyZones().Count) * u.FI(66) + u.FI(12); }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            RectangleF t = u.Tile(r);
-            var zones = MyZones();
-            float cw = u.F(66), x0 = t.X + u.F(6);
-            float th = u.Tiny.GetHeight(), nh = u.Title.GetHeight();
-            float y = t.Y + (t.Height - th - nh) / 2f;
-            DateTime nowUtc = DateTime.UtcNow, localDay = DateTime.Today;
-            for (int i = 0; i < zones.Count; i++)
-            {
-                DateTime there = TimeZoneInfo.ConvertTimeFromUtc(nowUtc, zones[i].Value);
-                int dd = (there.Date - localDay).Days;
-                var col = new RectangleF(x0 + i * cw, y, cw, th + nh);
-                if (i > 0)
-                    using (var pen = new Pen(Color.FromArgb(30, u.Ink))) g.DrawLine(pen, col.X, t.Y + t.Height * 0.25f, col.X, t.Bottom - t.Height * 0.25f);
-                bool night = there.Hour < 7 || there.Hour >= 21;
-                Gfx.TextIn(g, zones[i].Key, u.Tiny, u.Dim, new RectangleF(col.X + u.F(4), col.Y, cw - u.F(8), th), Gfx.Mid);
-                string time = there.ToString(Config.Clock24 ? "HH:mm" : "h:mm");
-                Gfx.TextIn(g, time, u.Title, night ? u.Dim : u.Ink, new RectangleF(col.X, col.Y + th * 0.95f, cw, nh), Gfx.Mid);
-                if (dd != 0)
-                    Gfx.Text(g, (dd > 0 ? "+" : "") + dd, u.Tiny, u.Accent, col.X + cw / 2f + Gfx.TW(time, u.Title) / 2f + u.F(1), col.Y + th * 0.95f);
-            }
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -1335,32 +1250,12 @@ namespace StayBar
         }
     }
 
-    class ScreenTimeWidget : Widget
+    partial class ScreenTimeWidget : Widget
     {
         public ScreenTimeWidget() : base("screentime", "Screen time", "Time & weather", "\uE916", "How long you've used the PC today, by hour. Click for your top apps.") { }
-        public override int Width(Ui u) { return u.FI(172); }
-        public override int CompactWidth(Ui u) { return u.FI(118); }
         public override bool HasLabel { get { return true; } }
         public override string LineText(Ui u) { return ScreenTime.Format(ScreenTime.Total); }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            RectangleF t = u.Tile(r);
-            float gs = u.F(26);
-            var gr = new RectangleF(t.X + u.F(8), t.Y + (t.Height - gs) / 2f, gs, gs);
-            Gfx.Glyph(g, "\uE916", u.Glyph, u.Accent, gr);
-            float x = gr.Right + u.F(6);
-            float th = ShowLabel ? u.Tiny.GetHeight() : 0, nh = u.Title.GetHeight() * 1.1f;
-            float y = t.Y + (t.Height - th - nh) / 2f;
-            if (ShowLabel) Gfx.Text(g, "Screen time", u.Tiny, u.Dim, x, y);
-            Gfx.Text(g, ScreenTime.Format(ScreenTime.Total), Gfx.FontOf("Segoe UI Semibold", u.Title.Size * 1.15f), u.Ink, x, y + th);
-            float[] hours = ScreenTime.Hours;
-            int now = DateTime.Now.Hour;
-            var last = new float[12];
-            for (int i = 0; i < 12; i++) { int h = now - 11 + i; last[i] = h >= 0 ? hours[h] : 0; }
-            var br = new RectangleF(t.Right - u.F(54), t.Y + t.Height * 0.3f, u.F(46), t.Height * 0.46f);
-            if (r.Width >= Width(u) - 2) Gfx.Bars(g, br, last, u.Accent, Color.FromArgb(40, u.Ink), 11);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -1378,30 +1273,13 @@ namespace StayBar
     // ==================================================================
     // Productivity
     // ==================================================================
-    class FocusWidget : Widget
+    partial class FocusWidget : Widget
     {
         public FocusWidget() : base("focus", "Focus timer", "Productivity", "\uE916", "A Pomodoro timer: focus, then a short break. Click to start or pause.") { }
         public override bool Live { get { return Focus.Running; } }
-        public override int Width(Ui u) { return u.FI(118); }
         public override bool HasLabel { get { return true; } }
         public override string LineText(Ui u) { return Focus.Clock(Focus.Remaining); }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            RectangleF t = u.Tile(r);
-            float d = t.Height - u.F(14), rw = Math.Max(2.5f, u.F(3.4f));
-            var c = new PointF(t.X + u.F(8) + d / 2, t.Y + t.Height / 2);
-            Color col = Focus.State == Focus.Phase.Break ? Color.FromArgb(74, 222, 128) : u.Accent;
-            Gfx.Ring(g, c, d / 2 - rw / 2, rw, Focus.Progress * 100, col, u.P.Track);
-            float id = d * 0.62f;
-            Gfx.MediaIcon(g, new RectangleF(c.X - id / 2, c.Y - id / 2, id, id), Focus.Running ? 2 : 1, Focus.Running ? u.Ink : col);
-            float x = c.X + d / 2 + u.F(8), w = t.Right - x - u.F(6);
-            float th = ShowLabel ? u.Tiny.GetHeight() : 0, nh = u.Title.GetHeight();
-            float y = t.Y + (t.Height - th - nh) / 2f;
-            string label = Focus.State == Focus.Phase.Idle ? "Focus" : Focus.State == Focus.Phase.Focus ? (Focus.Paused ? "Paused" : "Focusing") : "Break";
-            if (ShowLabel) Gfx.TextIn(g, label, u.Tiny, u.Dim, new RectangleF(x, y, w, th), Gfx.Left);
-            Gfx.TextIn(g, Focus.Clock(Focus.Remaining), u.Title, u.Ink, new RectangleF(x, y + th, w, nh), Gfx.Left);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -1437,27 +1315,13 @@ namespace StayBar
         }
     }
 
-    class NoteWidget : Widget
+    partial class NoteWidget : Widget
     {
         public NoteWidget() : base("note", "Quick note", "Productivity", "\uE70F", "A sticky note that lives on the bar. Click to write; it saves as you type.") { }
-        public override int Width(Ui u) { return u.FI(150); }
-        public override int CompactWidth(Ui u) { return u.FI(100); }
         public override bool Multi { get { return true; } }
         NoteStore Store { get { return Note.For(Key); } }
         public override string LineText(Ui u) { string l = Store.FirstLine; return l.Length == 0 ? "Note" : l; }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            RectangleF t = u.Tile(r);
-            float gs = u.F(24);
-            var gr = new RectangleF(t.X + u.F(8), t.Y + (t.Height - gs) / 2f, gs, gs);
-            Theme.FillRound(g, gr, u.F(6), Color.FromArgb(60, 250, 204, 21));
-            Gfx.Glyph(g, "\uE70F", u.GlyphSmall, Color.FromArgb(253, 224, 71), gr);
-            string line = Store.FirstLine;
-            var tr = new RectangleF(gr.Right + u.F(7), t.Y, t.Right - gr.Right - u.F(14), t.Height);
-            if (line.Length == 0) Gfx.TextIn(g, "Quick note", u.Small, u.Faint, tr, Gfx.Left);
-            else Gfx.TextIn(g, line, u.Small, u.Ink, tr, Gfx.Left);
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p)
         {
@@ -1472,26 +1336,11 @@ namespace StayBar
         }
     }
 
-    class ClipboardWidget : Widget
+    partial class ClipboardWidget : Widget
     {
         public ClipboardWidget() : base("clipboard", "Clipboard history", "Productivity", "\uE77F", "The last 30 things you copied. Click one to copy it again.") { }
-        public override int Width(Ui u) { return u.Cell; }
         public override bool Sizable { get { return false; } }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
-        {
-            var gr = new RectangleF(r.X, r.Y - u.S(1.5f) * hover, r.Width, r.Height);
-            Gfx.Glyph(g, "\uE77F", u.GlyphBig, Config.ClipboardOn ? u.Ink : u.Faint, gr);
-            int n = Clip.Items.Count;
-            if (n > 0)
-            {
-                string s = n > 9 ? "9+" : n.ToString();
-                float d = u.F(14), bx = r.X + r.Width / 2f + u.F(5), by = r.Y + r.Height / 2f - u.F(15);
-                var br = new RectangleF(bx, by, Math.Max(d, Gfx.TW(s, u.Tiny) + u.F(6)), d);
-                Theme.FillRound(g, br, d / 2, u.Accent);
-                Gfx.TextIn(g, s, u.Tiny, Gfx.On(u.Accent), br, Gfx.Mid);
-            }
-        }
 
         public override string Tip(Ui u, Rectangle r, Point p) { return Config.ClipboardOn ? "Clipboard history  (" + Clip.Items.Count + ")" : "Clipboard history is off (Settings > Widgets)"; }
 
@@ -1508,22 +1357,73 @@ namespace StayBar
         }
     }
 
-    class TrashWidget : Widget
+    partial class TrashWidget : Widget
     {
         public TrashWidget() : base("trash", "Recycle Bin", "Productivity", "\uE74D", "Shows when the Recycle Bin has something in it. Right-click to empty it.") { }
-        public override int Width(Ui u) { return u.Cell; }
         public override bool Sizable { get { return false; } }
 
-        public override void Paint(Graphics g, Rectangle r, Ui u, Point mouse, float hover)
+
+        // A small glass bin: ribbed body, a lid that tips open on hover, paper peeking out when it's not empty.
+        public static void DrawBin(Graphics g, RectangleF b, bool full, float hover, Ui u)
         {
-            var gr = new RectangleF(r.X, r.Y - u.S(1.5f) * hover, r.Width, r.Height);
-            int n = Svc.Demo ? 4 : Recycle.Items;
-            Gfx.Glyph(g, "\uE74D", u.GlyphBig, n > 0 ? u.Ink : u.Dim, gr);
-            if (n > 0)
+            Color ink = u.Ink;
+            float w = b.Width, h = b.Height, sw = Math.Max(1.2f, w * 0.065f);
+            float top = b.Y + h * 0.3f, bot = b.Bottom - h * 0.04f;
+            float tl = b.X + w * 0.2f, tr = b.Right - w * 0.2f, bl = b.X + w * 0.27f, br = b.Right - w * 0.27f;
+            using (var body = new GraphicsPath())
             {
-                float d = u.F(7);
-                using (var b = new SolidBrush(u.Accent)) g.FillEllipse(b, r.X + r.Width / 2f + u.F(6), r.Y + r.Height / 2f - u.F(12), d, d);
+                float k = w * 0.08f;
+                body.AddLine(tl, top, tr, top);
+                body.AddLine(tr, top, br + k * 0.3f, bot - k);
+                body.AddBezier(br + k * 0.3f, bot - k, br, bot, br - k * 0.4f, bot, br - k, bot);
+                body.AddLine(br - k, bot, bl + k, bot);
+                body.AddBezier(bl + k, bot, bl + k * 0.4f, bot, bl, bot, bl - k * 0.3f, bot - k);
+                body.CloseFigure();
+                if (full)
+                {
+                    // paper: two soft sheets above the rim
+                    using (var pb = new SolidBrush(Color.FromArgb(u.P.Light ? 150 : 200, ink)))
+                    {
+                        var st = g.Save();
+                        g.TranslateTransform(b.X + w * 0.42f, top - h * 0.02f);
+                        g.RotateTransform(-14f);
+                        using (GraphicsPath pp = Gfx.RoundPath(new RectangleF(-w * 0.14f, -h * 0.2f, w * 0.26f, h * 0.24f), w * 0.04f, false)) g.FillPath(pb, pp);
+                        g.Restore(st);
+                        st = g.Save();
+                        g.TranslateTransform(b.X + w * 0.6f, top);
+                        g.RotateTransform(10f);
+                        using (GraphicsPath pp = Gfx.RoundPath(new RectangleF(-w * 0.1f, -h * 0.16f, w * 0.2f, h * 0.2f), w * 0.04f, false)) g.FillPath(pb, pp);
+                        g.Restore(st);
+                    }
+                }
+                using (var fb = new SolidBrush(Color.FromArgb(u.P.Light ? 16 : 26, ink))) g.FillPath(fb, body);
+                using (var pen = new Pen(Color.FromArgb(230, ink), sw)) { pen.LineJoin = LineJoin.Round; g.DrawPath(pen, body); }
+                using (var pen = new Pen(Color.FromArgb(120, ink), Math.Max(1f, sw * 0.8f)))
+                {
+                    pen.StartCap = pen.EndCap = LineCap.Round;
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float fx = 0.32f + 0.18f * i;
+                        float x0 = tl + (tr - tl) * fx, x1 = bl + (br - bl) * fx;
+                        g.DrawLine(pen, x0, top + h * 0.12f, x1, bot - h * 0.12f);
+                    }
+                }
             }
+            // the lid: tips open with the hover spring
+            float pivX = tr + w * 0.02f, pivY = top - h * 0.03f;
+            var lst = g.Save();
+            g.TranslateTransform(pivX, pivY);
+            g.RotateTransform(-(full ? 8f : 0f) - 16f * hover);
+            using (var pen = new Pen(Color.FromArgb(235, ink), sw * 1.15f))
+            {
+                pen.StartCap = pen.EndCap = LineCap.Round;
+                float lw = tr - tl + w * 0.12f;
+                g.DrawLine(pen, -lw, 0, 0, 0);
+                g.DrawLine(pen, -lw * 0.62f, -h * 0.08f, -lw * 0.38f, -h * 0.08f);
+                g.DrawLine(pen, -lw * 0.62f, -h * 0.08f, -lw * 0.62f, -h * 0.01f);
+                g.DrawLine(pen, -lw * 0.38f, -h * 0.08f, -lw * 0.38f, -h * 0.01f);
+            }
+            g.Restore(lst);
         }
 
         public override string Tip(Ui u, Rectangle r, Point p)

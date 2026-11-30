@@ -110,9 +110,69 @@ namespace StayBar
             {
                 Gfx.Prep(g);
                 g.Clear(Config.Blur ? Color.Transparent : Color.FromArgb(255, Tint));
+                Surface(g, sz);
                 PaintContent(g, sz);
+                if (!Liquid) Rim(g, sz);
             }
             surface.BlitTo(e.Graphics);
+        }
+
+        // DESIGN.md elevation 3: the glass catches light along the top, and a 1 px rim runs bright to faint.
+        protected int CornerRadius { get { return Rounded ? S(8) : 0; } }
+
+        // Liquid Glass popups get the same light as the bar (LiquidGlass.Decorate): sheen, inner glow,
+        // a caustic line and the bright top rim; the other themes keep their sheen and rim.
+        bool Liquid { get { return Config.ThemeId == "liquid"; } }
+
+        void Surface(Graphics g, Size sz)
+        {
+            if (Liquid) LiquidGlass.Decorate(g, new RectangleF(0, 0, sz.Width, sz.Height), CornerRadius, P.Light, true, false, false);
+            else Sheen(g, sz);
+        }
+
+        void Sheen(Graphics g, Size sz)
+        {
+            if (!P.Sheen || P.SheenA <= 0) return;
+            int bh = Math.Min(sz.Height, S(56));
+            using (var lb = new LinearGradientBrush(new Rectangle(0, 0, sz.Width, bh + 1), Color.FromArgb(P.SheenA * 2 / 3, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                g.FillRectangle(lb, 0, 0, sz.Width, bh);
+        }
+
+        void Rim(Graphics g, Size sz)
+        {
+            var r = new RectangleF(0.5f, 0.5f, sz.Width - 1f, sz.Height - 1f);
+            using (var lb = new LinearGradientBrush(new RectangleF(0, -1, sz.Width, sz.Height + 2), P.BarRim, P.BarRimLow, 90f))
+            using (var pen = new Pen(lb, 1f))
+            using (GraphicsPath p = Theme.Round(r, CornerRadius)) g.DrawPath(pen, p);
+        }
+
+        // Open motion: the window rises a few pixels into place (ease-out expo, DESIGN.md motion).
+        Timer rise;
+        Point riseTo;
+        int riseOff, riseMs;
+        long riseT0;
+        protected bool OpensDown;
+
+        protected void RiseIn(int ms)
+        {
+            riseTo = Location;
+            if (!Config.Animations || Energy.Low || !IsHandleCreated) return;
+            riseOff = OpensDown ? -S(6) : S(6);
+            riseMs = ms; riseT0 = Environment.TickCount;
+            Native.SetWindowPos(Handle, Native.HWND_TOPMOST, riseTo.X, riseTo.Y + riseOff, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
+            if (rise == null)
+            {
+                rise = new Timer();
+                rise.Interval = 15;
+                rise.Tick += delegate
+                {
+                    float k = Math.Min(1f, (Environment.TickCount - riseT0) / (float)riseMs);
+                    int y = riseTo.Y + (int)Math.Round(riseOff * (1f - Motion.EaseOutExpo(k)));
+                    if (!IsDisposed && IsHandleCreated) Native.SetWindowPos(Handle, Native.HWND_TOPMOST, riseTo.X, y, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
+                    if (k >= 1f) rise.Stop();
+                };
+            }
+            rise.Start();
         }
 
         protected abstract void PaintContent(Graphics g, Size s);
@@ -125,9 +185,10 @@ namespace StayBar
             using (Graphics g = Graphics.FromImage(bmp))
             {
                 Gfx.Prep(g);
-                Theme.FillRound(g, new RectangleF(0, 0, sz.Width, sz.Height), Rounded ? S(8) : 0, Tint);
-                Theme.StrokeRound(g, new RectangleF(0.5f, 0.5f, sz.Width - 1, sz.Height - 1), Rounded ? S(8) : 0, Color.FromArgb(40, 255, 255, 255), 1f);
+                using (var tb = new SolidBrush(Tint)) using (GraphicsPath tp = Theme.Round(new RectangleF(0, 0, sz.Width, sz.Height), CornerRadius)) g.FillPath(tb, tp);
+                Surface(g, sz);
                 PaintContent(g, sz);
+                if (!Liquid) Rim(g, sz);
             }
             return bmp;
         }
@@ -138,6 +199,7 @@ namespace StayBar
         protected override void Dispose(bool disposing)
         {
             if (disposing && surface != null) { surface.Dispose(); surface = null; }
+            if (disposing && rise != null) { rise.Dispose(); rise = null; }
             base.Dispose(disposing);
         }
 
@@ -149,6 +211,7 @@ namespace StayBar
             int x = anchor.X + anchor.Width / 2 - Width / 2;
             x = Math.Max(wa.Left + gap, Math.Min(wa.Right - gap - Width, x));
             bool below = anchor.Y + anchor.Height / 2 < wa.Y + wa.Height / 2;   // a bar at the top: open downwards
+            OpensDown = below;
             int y = below ? anchor.Bottom + gap : anchor.Top - gap - Height;
             y = Math.Max(wa.Top + gap, Math.Min(wa.Bottom - gap - Height, y));
             Location = new Point(x, y);
@@ -167,13 +230,13 @@ namespace StayBar
         {
             KeyPreview = true;
             string gf = Gfx.GlyphFamily();
-            FTitle = new Font("Segoe UI Semibold", 15f * sc, GraphicsUnit.Pixel);
-            FBig = new Font("Segoe UI Light", 40f * sc, GraphicsUnit.Pixel);
-            FText = new Font("Segoe UI", 13f * sc, GraphicsUnit.Pixel);
-            FSmall = new Font("Segoe UI", 11.5f * sc, GraphicsUnit.Pixel);
-            FTiny = new Font("Segoe UI", 10.5f * sc, GraphicsUnit.Pixel);
-            FGlyph = new Font(gf, 14f * sc, GraphicsUnit.Pixel);
-            FGlyphSmall = new Font(gf, 11f * sc, GraphicsUnit.Pixel);
+            FTitle = new Font(Faces.TextSemi, Gfx.Px(15f * sc), GraphicsUnit.Pixel);
+            FBig = new Font(Faces.FigLight, Gfx.Px(40f * sc), GraphicsUnit.Pixel);
+            FText = new Font(Faces.Text, Gfx.Px(13f * sc), GraphicsUnit.Pixel);
+            FSmall = new Font(Faces.Text, Gfx.Px(11.5f * sc), GraphicsUnit.Pixel);
+            FTiny = new Font(Faces.Small, Gfx.Px(10.5f * sc), GraphicsUnit.Pixel);
+            FGlyph = new Font(gf, Gfx.Px(14f * sc), GraphicsUnit.Pixel);
+            FGlyphSmall = new Font(gf, Gfx.Px(11f * sc), GraphicsUnit.Pixel);
         }
 
         public void ShowNear(Rectangle anchorScreen)
@@ -182,6 +245,7 @@ namespace StayBar
             Show();
             Win.ForceForeground(Handle);
             Activate();
+            RiseIn(180);
         }
 
         protected bool KeepOpen;   // a menu of ours is open (it takes the focus for a moment)
@@ -197,8 +261,11 @@ namespace StayBar
         protected void ShowMenu(ContextMenuStrip m, Point p)
         {
             KeepOpen = true;
-            m.Closed += delegate { KeepOpen = false; BeginInvoke(new Action(delegate { if (!IsDisposed && Form.ActiveForm != this) Activate(); })); };
-            m.Show(this, p);
+            GlassMenu.Show(m, PointToScreen(p), false, Sc, delegate
+            {
+                KeepOpen = false;
+                if (!IsDisposed) BeginInvoke(new Action(delegate { if (!IsDisposed && Form.ActiveForm != this) Activate(); }));
+            });
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -369,7 +436,7 @@ namespace StayBar
         protected override void PaintContent(Graphics g, Size s)
         {
             Header(g, "Screen time", "Today", S(16));
-            using (var f = new Font("Segoe UI Semibold", 30f * Sc, GraphicsUnit.Pixel))
+            using (var f = new Font("Segoe UI Semibold", Gfx.Px(30f * Sc), GraphicsUnit.Pixel))
                 Gfx.Text(g, ScreenTime.Format(ScreenTime.Total), f, Ink, S(16), S(42));
             if (ScreenTime.Yesterday > 0)
             {
@@ -501,7 +568,7 @@ namespace StayBar
             box.AcceptsTab = true;
             box.BorderStyle = BorderStyle.None;
             box.ScrollBars = ScrollBars.None;
-            box.Font = new Font("Segoe UI", 13f * sc, GraphicsUnit.Pixel);
+            box.Font = new Font("Segoe UI", Gfx.Px(13f * sc), GraphicsUnit.Pixel);
             box.BackColor = FieldColor;
             box.ForeColor = P.Ink;
             box.Text = store.Text;
@@ -513,7 +580,7 @@ namespace StayBar
             box.TextChanged += delegate { save.Stop(); save.Start(); };
         }
 
-        Color FieldColor { get { return P.Light ? Color.FromArgb(250, 250, 252) : Color.FromArgb(30, 30, 36); } }
+        Color FieldColor { get { return FlyoutField.Back(P); } }
 
         protected override void OnShown(EventArgs e)
         {
@@ -525,7 +592,7 @@ namespace StayBar
         protected override void PaintContent(Graphics g, Size s)
         {
             Header(g, "Quick note", "Saves as you type", S(16));
-            Theme.FillRound(g, new RectangleF(S(14), S(48), s.Width - S(28), s.Height - S(62)), S(10), FieldColor);
+            FlyoutField.Well(g, new RectangleF(S(14), S(48), s.Width - S(28), s.Height - S(62)), S(10), P);
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
@@ -583,7 +650,7 @@ namespace StayBar
                     var menu = bar.NewMenu(false);
                     BarForm.Item(menu, "Move out of folder", () => { Close(); bar.RemoveFromFolder(folder, m); });
                     BarForm.Item(menu, "Rename folder…", () => { Close(); bar.RenameFolder(folder); });
-                    menu.Show(this, e.Location);
+                    ShowMenu(menu, e.Location);
                 }
                 return;
             }
@@ -600,15 +667,16 @@ namespace StayBar
 
         public TipWindow(float sc) : base(sc, true)
         {
-            head = new Font("Segoe UI Semibold", 12.5f * sc, GraphicsUnit.Pixel);
-            body = new Font("Segoe UI", 11.5f * sc, GraphicsUnit.Pixel);
+            head = new Font(Faces.TextSemi, Gfx.Px(12.5f * sc), GraphicsUnit.Pixel);
+            body = new Font(Faces.Text, Gfx.Px(11.5f * sc), GraphicsUnit.Pixel);
         }
 
         public bool Showing { get { return IsHandleCreated && Native.IsWindowVisible(Handle); } }
 
         public void HideTip() { if (IsHandleCreated) Native.ShowWindow(Handle, Native.SW_HIDE); }
 
-        public void ShowText(string t, Rectangle anchorScreen)
+        // Lays out the bubble for this text without showing it (ShowText, and --selftest).
+        public void Prepare(string t)
         {
             text = t ?? "";
             string[] lines = text.Split('\n');
@@ -619,10 +687,17 @@ namespace StayBar
                 w = Math.Max(w, Gfx.TW(lines[i], f));
                 h += f.GetHeight() + (i == 0 ? S(2) : 0);
             }
-            Size = new Size((int)Math.Min(S(420), w + S(26)), (int)h);
+            Size = new Size((int)Math.Min(S(420), w + S(24)), (int)h);
+        }
+
+        public void ShowText(string t, Rectangle anchorScreen)
+        {
+            Prepare(t);
+            bool wasShowing = Showing;
             PlaceNear(anchorScreen);
             Native.ShowWindow(Handle, Native.SW_SHOWNA);
             Native.SetWindowPos(Handle, Native.HWND_TOPMOST, Left, Top, Width, Height, Native.SWP_NOACTIVATE | Native.SWP_SHOWWINDOW);
+            if (!wasShowing) RiseIn(140);
             Invalidate();
         }
 
@@ -633,7 +708,7 @@ namespace StayBar
             for (int i = 0; i < lines.Length; i++)
             {
                 Font f = i == 0 ? head : body;
-                Gfx.Text(g, lines[i], f, i == 0 ? Ink : Dim, S(13), y);
+                Gfx.Text(g, lines[i], f, i == 0 ? Ink : Dim, S(12), y);
                 y += f.GetHeight() + (i == 0 ? S(2) : 0);
             }
         }
@@ -651,8 +726,8 @@ namespace StayBar
         public ToastWindow(float sc, string title, string message) : base(sc, true)
         {
             this.title = title; this.message = message ?? "";
-            head = new Font("Segoe UI Semibold", 13.5f * sc, GraphicsUnit.Pixel);
-            body = new Font("Segoe UI", 12f * sc, GraphicsUnit.Pixel);
+            head = new Font(Faces.TextSemi, Gfx.Px(13.5f * sc), GraphicsUnit.Pixel);
+            body = new Font(Faces.Text, Gfx.Px(12f * sc), GraphicsUnit.Pixel);
             int w = (int)Math.Min(S(420), Math.Max(S(220), Math.Max(Gfx.TW(title, head), Gfx.TW(this.message, body)) + S(70)));
             Size = new Size(w, S(64));
             life = new Timer();
@@ -666,6 +741,7 @@ namespace StayBar
             PlaceNear(anchor);
             Native.ShowWindow(Handle, Native.SW_SHOWNA);
             Native.SetWindowPos(Handle, Native.HWND_TOPMOST, Left, Top, Width, Height, Native.SWP_NOACTIVATE | Native.SWP_SHOWWINDOW);
+            RiseIn(200);
             life.Start();
         }
 
@@ -697,7 +773,7 @@ namespace StayBar
         public PreviewWindow(BarForm bar) : base(bar.U.Scale, true)
         {
             this.bar = bar;
-            title = new Font("Segoe UI", 11.5f * Sc, GraphicsUnit.Pixel);
+            title = new Font(Faces.Text, Gfx.Px(11.5f * Sc), GraphicsUnit.Pixel);
         }
 
         int ThumbH { get { return S(118); } }
@@ -739,7 +815,9 @@ namespace StayBar
                 else thumbs.Add(IntPtr.Zero);
             }
             UpdateThumbs();
+            bool wasShowing = Native.IsWindowVisible(Handle);
             Native.SetWindowPos(Handle, Native.HWND_TOPMOST, Left, Top, Width, Height, Native.SWP_NOACTIVATE | Native.SWP_SHOWWINDOW);
+            if (!wasShowing) RiseIn(160);
             Invalidate();
         }
 
@@ -790,10 +868,11 @@ namespace StayBar
                 RectangleF c = cards[i];
                 bool hot = c.Contains(Mouse);
                 bool active = wins[i] == Native.GetForegroundWindow();
-                Theme.FillRound(g, c, S(10), hot ? (P.Light ? Color.FromArgb(22, 0, 0, 0) : Color.FromArgb(26, 255, 255, 255)) : (P.Light ? Color.FromArgb(8, 0, 0, 0) : Color.FromArgb(10, 255, 255, 255)));
-                if (active) Theme.StrokeRound(g, RectangleF.Inflate(c, -0.5f, -0.5f), S(10), Color.FromArgb(150, Accent), 1.2f);
-                if (Group != null && Group.Icon != null) g.DrawImage(Group.Icon, new RectangleF(c.X + S(9), c.Y + S(8), S(16), S(16)));
-                Gfx.TextIn(g, Win.TitleOf(wins[i]), title, Ink, new RectangleF(c.X + S(31), c.Y + S(4), c.Width - S(66), S(24)), Gfx.Left);
+                // each window is a card in the theme's material; hover lifts its light, the active one gets the accent pill
+                Gfx.Tile(g, c, S(10), P, Accent, hot ? 1f : 0f, 0.8f);
+                if (active) Theme.FillRound(g, new RectangleF(c.X + c.Width / 2f - S(7), c.Bottom - S(5), S(14), S(3)), S(1.5f), Accent);
+                if (Group != null && Group.Icon != null) g.DrawImage(Group.Icon, new RectangleF(c.X + S(10), c.Y + S(8), S(16), S(16)));
+                Gfx.TextIn(g, Win.TitleOf(wins[i]), title, hot || active ? Ink : Dim, new RectangleF(c.X + S(32), c.Y + S(4), c.Width - S(66), S(24)), Gfx.Left);
                 if (hot)
                 {
                     RectangleF cr = CloseRect(c);
@@ -809,7 +888,7 @@ namespace StayBar
                         float d = Math.Min(S(44), a.Height * 0.6f);
                         g.DrawImage(Group.Icon, new RectangleF(a.X + (a.Width - d) / 2, a.Y + (a.Height - d) / 2 - S(6), d, d));
                     }
-                    Gfx.TextIn(g, "Minimized", Gfx.FontOf("Segoe UI", 10f * Sc), Faint, new RectangleF(a.X, a.Bottom - S(26), a.Width, S(20)), Gfx.Mid);
+                    Gfx.TextIn(g, "Minimized", Gfx.FontOf(Faces.Small, 10.5f * Sc), Faint, new RectangleF(a.X, a.Bottom - S(26), a.Width, S(20)), Gfx.Mid);
                 }
             }
         }

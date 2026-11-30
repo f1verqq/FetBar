@@ -1,37 +1,41 @@
 # StayBar 3
 
-An always-on replacement for the Windows 11 taskbar: a full-width bar of rounded tiles, or a floating glass dock. It has 76 live widgets, window previews, a launcher, themes, a widget gallery, profiles and automations, and it uses well under 1% of one CPU core when idle.
+An always-on replacement for the Windows 11 taskbar: a full-width bar, or a floating glass dock, in real Liquid Glass that bends the light at its edges. It has 76 live widgets (each in several sizes and styles), window previews, a launcher, seven themes, a widget gallery, profiles and automations, settings in plain words with search, and a Low energy mode for older PCs and laptops on battery.
+
+![The bar in Liquid Glass](screenshots/10-selftest-bar.png)
 
 ## Start it
 1. Quit lumabar or any other taskbar replacement first. Two bars stack on top of each other.
 2. Double-click **build.bat** (only needed after changing the code). It creates StayBar.exe.
-3. Double-click **StayBar.exe**.
+3. Double-click **StayBar.exe**. The first time, a short welcome lets you pick a look and a layout (and asks whether this is an older or slow PC).
 
 Nothing to install: it uses the C# compiler and Windows APIs that come with Windows.
+
+![The first-run welcome](screenshots/26-welcome.png)
 
 ## What's on the bar
 | Where | Left click | Right click | Other |
 |---|---|---|---|
 | Start | Start menu | Power user menu (Win+X) | |
 | Search | StayBar launcher (also **Alt+Space**) | Windows Search | |
-| App icon | Open / switch / minimize; more clicks cycle windows | Recent files, private window, window list, pin, close, **name and icon** (rename, change icon, hide) | Middle click: new window. **Hover: live previews.** Drag to reorder. Drop one app onto another to make a folder. Drag off the bar to unpin. Drop files on it to open them with it |
+| App icon | Open / switch / minimize; more clicks cycle windows | Open a new window, Pin to the bar / Unpin, Close, and **More options** (recent files, private window, window list, **name and icon**: rename, change icon, hide) | Middle click: new window. **Hover: live previews.** Drag to reorder. Drop one app onto another to make a folder. Drag off the bar to unpin. Drop files on it to open them with it |
 | Now playing | Open the player; buttons: previous / play-pause / next | | Hides when nothing plays |
 | Volume / Brightness | Drag the bar, or click the icon to mute | Sound / display settings | **Scroll over it** to change |
 | Wi-Fi / Bluetooth pills | Turn on/off | Settings | Arrow: settings |
 | Weather | 7-day forecast | Refresh / change city | |
-| Any widget | What it does, or **your own click action** | Its menu + **Widget settings…**, add another copy, remove | Drag to reorder (also between zones), or drag it off the bar to remove it. Shift+right-click always shows the widget menu |
-| Empty space | | Settings, gallery, **edit the bar**, hide mode, floating dock, **profile**, theme, quit | |
+| Any widget | What it does, or **your own click action** | **Change this widget**, Add another one, Remove from the bar, and **More options** (the widget's own items) | Drag to reorder (also between zones), or drag it off the bar to remove it. Shift+right-click shows the full menu |
+| Empty space | | **Edit the bar**, **Add widgets**, **Settings**, **Hide the bar until I point at it**, More options (theme, dock or bar, profiles, search, Task Manager, restart), Quit | Shift+right-click: everything at the top level |
 
 Keyboard: **Win+1…9** opens or switches to the 1st…9th app (Shift = new window), **Alt+Space** opens the launcher, **Win+Alt+E** edits the bar, **Win+Alt+P** switches to the next profile, **Win+Alt+1…4** picks a profile, and with auto-hide on, the **Win** key briefly shows the bar.
 
 ## Make the bar yours
 - **Zones**: the bar has a left, a center and a right zone. Put widgets, the apps and **spacers** (flexible, or a fixed size) and **separators** in any of them.
 - **Edit mode** (Win+Alt+E, or right-click > Edit the bar): drag anything between zones, × removes, drag a spacer's edge to resize it, hold one small widget over another to **stack** them in one tile, click a widget for its settings. Undo with Ctrl+Z or the Undo button.
-- **Size and shape** (Settings > Dock): full width, a percentage, a fixed width or fit to content; left, center or right with an offset; floating (a gap all around) or attached; bar height, tile gap and tile padding.
+- **Size and shape** (Settings > Look): full width, a percentage, a fixed width or fit to content; left, center or right with an offset; floating (a gap all around) or attached; bar height, tile gap and tile padding.
 - **Floating dock**: a real rounded glass dock that hugs its tiles, with the same padding all around. Like on a Mac it ends with the Recycle Bin; show the desktop with Win+D or the optional **hot corner** (bottom-right).
 - **Hiding**: never, only for fullscreen apps, **smart** (only while a window touches the bar) or auto-hide, with reveal and hide delays. Optionally **dim when idle**. Reserve screen space on or off.
 - **Apps**: combine windows always, never or when the bar is full; window titles next to icons; only running apps; hide, rename or give a custom icon to any app.
-- **Widget settings**: size (small / medium / large), style, label on/off, and a **custom click action** (open an app, file, folder or website, or run a command) for any widget. Add **more copies** of widgets like world clocks, notes, countdowns, timers, scripts and launcher tiles.
+- **Widget settings**: size (small / medium / large: each size has its own layout, from a compact readout to a large tile with more detail), style (rings or dials, flip, digital or analog clocks, world clocks as times or watch faces, a countdown as a calendar page...), label on/off, and a **custom click action** (open an app, file, folder or website, or run a command) for any widget. The gallery shows every size and style before you add it. Add **more copies** of widgets like world clocks, notes, countdowns, timers, scripts and launcher tiles.
 - **Screens**: a bar on every screen (or just the ones you pick), each with its own layout and position.
 - **Profiles**: save the whole bar as a profile (Study, Gaming, Coding and Night are ready to edit), switch from the menu or with Win+Alt+P, import and export them.
 - **Automations**: "when X, do Y" rules. When: a fullscreen game, a time of day, on battery / plugged in / battery low, an app is open, a number of screens, a Wi-Fi network. Do: switch profile, show or hide a widget, auto-hide, dim, start the focus timer, no sounds. Rules undo themselves when the condition ends.
@@ -52,10 +56,49 @@ Keyboard: **Win+1…9** opens or switches to the 1st…9th app (Shift = new wind
 Online widgets use free sources that need no account or key: Open-Meteo (weather, air quality), CoinGecko, frankfurter.app / open.er-api.com, Yahoo Finance's public chart data (unofficial, may change), MyMemory (only when you translate), GitHub's public contribution calendar, and the feeds you choose. They only run while the widget is on the bar.
 
 ## Looks
-Themes: **Midnight** (black tiles), **Glass**, **Liquid** (clear glass), **Graphite**, **Neon** (glowing edges), **Light**. Accent: pick a color, **match your wallpaper**, or use the Windows accent. Size presets, roundness, glass darkness, magnify-on-hover, sliding and bouncing animations.
+Seven themes, each for the tiles bar and the floating dock:
+- **Liquid Glass** (the default): clear, bright glass. You see the wallpaper and the windows behind the bar, blurred and saturated, and bent at the edges like the rim of a thick lens, with a bright rim on top and a faint inner glow. Over a bright wallpaper the text turns dark by itself. **Glass quality** (Settings > Look > Advanced): High draws this live; Standard uses the Windows blur with the lens look painted on (lighter on the PC); Off is solid. Automatic picks for you. While the live glass runs, the bar is left out of screenshots and screen sharing (it has to be, to see what is behind it).
+- **Frosted**: dense frosted glass, calm and readable.
+- **Aurora**: dark glass with a slow aurora drifting behind the tiles; gauges take its colors.
+- **Matte**: solid graphite, no shine.
+- **Midnight**: high contrast, black with crisp edges.
+- **Light**: bright porcelain glass.
+- **Ember**: warm smoked glass with an ember glow (settings that used the old Neon theme land here).
+
+Accent: pick a color, **match your wallpaper**, or use the Windows accent; each theme tunes it (lighter on glass, darker on Light). Widgets are drawn as small instruments: rings and dials with fine ticks, mirror charts, watch faces, flip cards, the album art's own color as a halo. Tiles lift on a spring when you hover them, numbers ease to their new value, and the app icons keep their magnify-and-lift wave. The full design system is in [DESIGN.md](DESIGN.md).
+
+![Liquid Glass over a bright, a dark and a busy backdrop](screenshots/25-liquid-glass.png)
+
+![Every theme, tiles and dock](screenshots/11-themes.png)
 
 ## Settings
-Right-click empty space and choose **Settings...**, or run `StayBar.exe --settings`. Pages: Dock, Appearance, Widgets, Apps, Behavior, Profiles, Automations, Screens and General, plus a page for each widget. Every change applies right away and is saved in settings.txt; settings from older versions keep working.
+Right-click empty space and choose **Settings**, or run `StayBar.exe --settings`. The pages follow what you want to do: **Look** (theme, style, size, floating or at the edge, position, color), **Widgets** (what's on the bar and where), **Apps**, **Behavior** (hiding, pointing at things, shortcuts), **Profiles & automation**, **Screens** and **General** (startup, performance, backup and reset), plus a page for each widget.
+- Each page shows the important options first; the finer ones sit under **Advanced**.
+- **Search** at the top of the sidebar finds any option by its name or its hint, jumps to it and lights it up.
+- Every change applies right away, with an **Undo** button for a few seconds. Each page can be reset on its own, and General has **Reset everything**, and saving or loading your settings to a file.
+- Look and Behavior show a **live preview** of the bar. Settings from older versions keep working.
+
+![Settings](screenshots/18-settings-dock.png)
+
+## Performance
+General > **Performance**: **Automatic** (the default), **Balanced** or **Low energy**. Automatic switches to Low energy on battery under 25 %, with Battery Saver on, on a PC with 4 or fewer processor threads or 4 GB of memory or less, and in a remote desktop session, and says why in Settings. Low energy keeps the same layout and looks, with simpler glass, no shadows or glows, quicker and fewer animations, slower updates, only the changed parts redrawn, and less memory. A small leaf in the Settings sidebar shows when it's on.
+
+Measured on the development PC (Windows 11, 1920 x 1080 at 125 %, Liquid Glass dock). CPU is % of one core:
+
+| | Balanced | Low energy |
+|---|---|---|
+| Steady work, nothing moving behind the bar (`--selftest idle`: ticks, paints, glass checks) | about 1.1 % | 0.2 % |
+| Same, with a video playing behind the live glass | 3.1 % | (no live glass) |
+| The real bar over 30-second windows, in normal use (`perf.log`) | 0.5 to 0.8 % | 0.15 to 0.36 % |
+| Memory, working set / private | about 35-40 MB / 57 MB | about 35 MB (16 MB right after a trim) / 56 MB |
+| One full paint of a full-width demo bar (`--selftest bench`) | 5.8 ms | 5.6 ms; a changed slot alone 1.5 ms |
+
+The live glass grabs the screen behind the bar only when a one-row check sees a change (a check costs about 0.2 ms of CPU, a grab 1.6 ms, processing 1.2 ms), about 3 checks a second when nothing moves and at most 10 grabs a second while something does. Startup costs more for about a minute (the launcher indexes your apps). Memory is mostly the .NET runtime, so Low energy trims it but doesn't halve it. Measure on your own PC with `debug.perf=true` in settings.txt (a perf.log line every 30 s) and `StayBar.exe --selftest idle`.
+
+![Balanced and Low energy](screenshots/27-low-energy.png)
+
+## Screenshots
+All rendered by `StayBar.exe --selftest` (demo data, default settings): [the bar](screenshots/10-selftest-bar.png), [Liquid Glass](screenshots/25-liquid-glass.png), [Low energy](screenshots/27-low-energy.png), [the welcome](screenshots/26-welcome.png), [sharp text everywhere](screenshots/28-crisp-text.png), [Settings search](screenshots/29-settings-search.png), [themes](screenshots/11-themes.png), [a crowded bar](screenshots/12-crowded-compact.png), [every widget](screenshots/20-widgets.png), [every size and style](screenshots/21-widget-sizes-and-styles.png), [layouts and edit mode](screenshots/22-layouts.png), [flyouts](screenshots/13-flyouts.png), [more flyouts](screenshots/23-flyouts-study.png), [the gallery](screenshots/14-gallery.png), [Settings](screenshots/15-settings-appearance.png).
 
 ## Why it never closes
 - It reserves its own strip of the screen, so maximized windows stop above it (unless you turn that off).
