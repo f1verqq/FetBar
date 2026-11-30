@@ -94,7 +94,7 @@ namespace StayBar
 
             // search: finds any option by its name or its hint, jumps to it and lights the row up
             search = new SearchField(sc);
-            search.Cue = "Search settings";
+            search.Cue = L.T("Search settings");
             search.SetBounds(S(14), S(62), S(212), S(34));
             search.Box.TextChanged += delegate { OnSearch(); };
             search.Box.KeyDown += delegate(object s, KeyEventArgs e)
@@ -107,7 +107,7 @@ namespace StayBar
             int ny = S(112);
             foreach (string[] p in Pages)
             {
-                var b = new NavButton(p[1], p[2]);
+                var b = new NavButton(p[1], L.T(p[2]));
                 b.Font = rowFont;
                 b.Tag = p[0];
                 b.SetBounds(S(10), ny, S(220), S(40));
@@ -201,7 +201,7 @@ namespace StayBar
             name = Canonical(name);
             if (row != null)
             {
-                Entry e = Index().FirstOrDefault(x => x.Page == name && x.Title == row);
+                Entry e = Index().FirstOrDefault(x => x.Page == name && (x.Title == row || x.Title == L.T(row)));
                 if (e != null) { Jump(e); return; }
             }
             Build(name, null);
@@ -224,7 +224,7 @@ namespace StayBar
             y = S(26);
             string[] info = name == "?search" ? new[] { "", "", "Search", "Results for “" + search.Box.Text.Trim() + "”", "" }
                           : name.StartsWith("w:") ? WidgetPageInfo(name.Substring(2)) : Pages.First(p => p[0] == name);
-            AddText(info[2], pageFont, Theme.Text, S(30), y);
+            AddText(L.T(info[2]), pageFont, Theme.Text, S(30), y);
             if (info[4].Length > 0)
             {
                 // "Reset this page": these options go back to how StayBar comes
@@ -242,7 +242,7 @@ namespace StayBar
                 host.Controls.Add(reset);
             }
             y += S(42);
-            AddText(info[3], descFont, Theme.SubText, S(32), y); y += S(34);
+            AddText(L.T(info[3]), descFont, Theme.SubText, S(32), y); y += S(34);
             if (name == "Look" || name == "Behavior") AddPreview();
             switch (name)
             {
@@ -1247,6 +1247,21 @@ namespace StayBar
             Row("Start StayBar with Windows", "It comes back by itself after a restart", startup);
             Row("Show the welcome again", "The three short steps from the first start: a look, a layout and a few tips", Button("Show", () => bar.ShowWelcome()));
 
+            Section("Language");
+            {
+                string cur = Settings.Get("lang", "auto");
+                int sel = 0;
+                for (int i = 0; i < L.Languages.Length; i++) if (L.Languages[i][0] == cur) sel = i;
+                var lang = new Segmented(L.Languages.Select(x => x[1]).ToArray(), sel);
+                lang.Size = new Size(S(560), S(34));
+                lang.Changed += delegate
+                {
+                    Settings.Set("lang", L.Languages[lang.Selected][0]);
+                    bar.Restart();   // every label is read once, at start
+                };
+                Row("Language", "Automatic follows the language of Windows. Changing it restarts StayBar", lang);
+            }
+
             Section("Performance");
             string[] pm = { "auto", "balanced", "low" };
             var perf = new Segmented(new[] { "Automatic", "Balanced", "Low energy" }, Math.Max(0, Array.IndexOf(pm, Config.PerfMode)));
@@ -1300,7 +1315,6 @@ namespace StayBar
             Section("StayBar");
             Row("Restart StayBar", "Closes the bar and opens it again", Button("Restart", () => bar.Restart()));
             Row("Quit StayBar", "Closes the bar and brings back the Windows taskbar", Button("Quit", () => bar.Quit()));
-            Row("Language", "English only for now", new Panel());
             Row("Where StayBar keeps its files", "Settings, pinned apps, notes and screen time", Button("Open folder", () => Process.Start("explorer.exe", "\"" + Program.DataDir + "\"")));
             Row("Task Manager", "See what's running on this PC", Button("Open", () => Win.Launch("taskmgr.exe")));
             skipping = false;
@@ -1328,6 +1342,7 @@ namespace StayBar
         void Note(string text)
         {
             if (skipping || collecting) return;
+            text = L.T(text);
             Label l = AddText(text, descFont, Theme.SubText, S(34), y + S(2));
             y += l.GetPreferredSize(new Size(cardW, 0)).Height + S(16);
             lastCard = null;
@@ -1335,6 +1350,7 @@ namespace StayBar
 
         void Section(string text)
         {
+            text = L.T(text);
             section = text;
             if (skipping || collecting) return;
             y += S(14);
@@ -1350,6 +1366,7 @@ namespace StayBar
 
         void Row(string title, string desc, Control ctrl, int fixedH)
         {
+            title = L.T(title); desc = L.T(desc);
             if (collecting)
             {
                 if (title.Length > 0 && fixedH == 0 && page != "?search")
@@ -1391,11 +1408,17 @@ namespace StayBar
             if (d != null) { d.Location = new Point(S(18), ty + t.PreferredHeight + S(3)); card.Controls.Add(d); }
             ctrl.Location = stacked ? new Point(S(18), ty + textH + S(12)) : new Point(cardW - S(18) - ctrl.Width, (h - ctrl.Height) / 2);
             card.Controls.Add(ctrl);
-            // the Undo toast names the option you just changed
-            if (title.Length > 0) Remember(ctrl, title);
+            // the Undo toast names the option you just changed; a screen reader reads the row's name
+            if (title.Length > 0) { Remember(ctrl, title); NameFor(ctrl, title); }
             host.Controls.Add(card);
             y += h + S(6);
             lastCard = card; lastRowEnd = y;
+        }
+
+        static void NameFor(Control c, string title)
+        {
+            if (string.IsNullOrEmpty(c.AccessibleName)) c.AccessibleName = string.IsNullOrEmpty(c.Text) || c is Panel ? title : title + ": " + c.Text;
+            foreach (Control k in c.Controls) NameFor(k, title);
         }
 
         void Remember(Control c, string title)
@@ -1418,7 +1441,7 @@ namespace StayBar
         {
             var b = new PillButton(text, false);
             b.Font = rowFont;
-            b.Size = new Size(Math.Max(S(110), (int)Gfx.TW(text, rowFont) + S(36)), S(34));
+            b.Size = new Size(Math.Max(S(110), (int)Gfx.TW(b.Text, rowFont) + S(36)), S(34));
             b.Click += delegate { click(); };
             return b;
         }
@@ -1468,8 +1491,8 @@ namespace StayBar
             Theme.FillRound(g, r, 10 * sc, hot ? Theme.CardHover : Theme.Card);
             float s = 16 * sc;
             Icons.Draw(g, open ? "chevron-up" : "chevron-down", new RectangleF(18 * sc, (Height - s) / 2f, s, s), Theme.SubText);
-            Gfx.TextIn(g, "Advanced", title, Theme.Text, new RectangleF(44 * sc, 0, 200 * sc, Height), Gfx.Left);
-            Gfx.TextIn(g, open ? "Hide the finer options" : "Show the finer options", hint, Theme.SubText, new RectangleF(Width - 260 * sc, 0, 242 * sc, Height), Gfx.Right);
+            Gfx.TextIn(g, L.T("Advanced"), title, Theme.Text, new RectangleF(44 * sc, 0, 200 * sc, Height), Gfx.Left);
+            Gfx.TextIn(g, L.T(open ? "Hide the finer options" : "Show the finer options"), hint, Theme.SubText, new RectangleF(Width - 260 * sc, 0, 242 * sc, Height), Gfx.Right);
         }
     }
 

@@ -22,6 +22,7 @@ if exist "%~dp0StayBar.exe" (
   /r:"%FW%\System.Runtime.dll" /r:"%FW%\System.Runtime.InteropServices.WindowsRuntime.dll" /r:"%FW%\System.Runtime.WindowsRuntime.dll" ^
   /r:"%WM%\Windows.Foundation.winmd" /r:"%WM%\Windows.Media.winmd" /r:"%WM%\Windows.Devices.winmd" ^
   /r:"%WM%\Windows.Networking.winmd" /r:"%WM%\Windows.Storage.winmd" /r:"%WM%\Windows.UI.winmd" ^
+  /resource:lang\es.txt,lang.es.txt /resource:lang\uk.txt,lang.uk.txt /resource:lang\ru.txt,lang.ru.txt /resource:lang\ca.txt,lang.ca.txt ^
   src\*.cs
 if errorlevel 1 (
   echo.

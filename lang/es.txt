@@ -1,0 +1,498 @@
+# StayBar es: English<TAB>translation, one per line. Missing lines fall back to English.
+A bar on each screen	Una barra en cada pantalla
+Apps	Apps
+Behavior	Comportamiento
+General	General
+Profiles & automation	Perfiles y automatización
+Saved bars you can switch between, and changes that happen by themselves	Barras guardadas entre las que puedes cambiar, y cambios que ocurren solos
+Screens	Pantallas
+Startup, performance, backup and reset	Inicio, rendimiento, copia de seguridad y restablecer
+Theme, style, size and where the bar sits	Tema, estilo, tamaño y dónde está la barra
+What's on the bar, and where	Qué hay en la barra, y dónde
+When the bar hides, what pointing at things does, and shortcuts	Cuándo se oculta la barra, qué hace al señalar cosas, y atajos
+Widgets	Widgets
+Your pinned apps and the apps you have open	Tus apps ancladas y las apps que tienes abiertas
+Add a rule	Añadir una regla
+Apps on the bar	Apps en la barra
+Automation	Automatización
+Backup and reset	Copia de seguridad y restablecer
+Bars	Barras
+Click	Clic
+Clipboard history	Historial del portapapeles
+Color	Color
+Focus timer	Temporizador de concentración
+Glass	Cristal
+Hiding	Ocultar
+Hiding, in detail	Ocultar, en detalle
+How it's arranged	Cómo está ordenada
+Keyboard shortcuts	Atajos de teclado
+Look	Aspecto
+More than one screen	Más de una pantalla
+Movement	Movimiento
+On the bar	En la barra
+On your bar	En tu barra
+Performance	Rendimiento
+Pointing at things	Al señalar cosas
+Profile files	Archivos de perfil
+Renamed apps and custom icons	Apps renombradas e iconos propios
+Shape and place	Forma y lugar
+Size and place, in detail	Tamaño y lugar, en detalle
+Startup	Inicio
+StayBar	StayBar
+Weather	Tiempo
+Your screens	Tus pantallas
+24-hour time	Formato de 24 horas
+A bar on this screen	Una barra en esta pantalla
+Alt+Space to search	Alt+Espacio para buscar
+Animations	Animaciones
+Arrange the bar	Ordenar la barra
+Bar height	Altura de la barra
+Break time	Tiempo de descanso
+City	Ciudad
+Clock	Reloj
+Corner shows the desktop	La esquina muestra el escritorio
+Do this	Hacer esto
+Edit its bar	Editar su barra
+Edit the bar	Editar la barra
+Fade the bar when I'm not using it	Atenuar la barra cuando no la uso
+Fahrenheit	Fahrenheit
+Floating or at the edge	Flotante o en el borde
+Focus time	Tiempo de concentración
+Gap to the screen edge	Espacio hasta el borde de la pantalla
+Glass quality	Calidad del cristal
+Glass tint	Tono del cristal
+Group windows of the same app	Agrupar ventanas de la misma app
+Hidden apps	Apps ocultas
+Hide the bar	Ocultar la barra
+Highlight color	Color de resalte
+How faded	Cuánto se atenúa
+Icon size	Tamaño de los iconos
+Import a profile	Importar un perfil
+Inner padding	Margen interior
+Keep a clipboard history	Guardar un historial del portapapeles
+Keep it after a restart	Conservarlo tras reiniciar
+Keep space for the bar	Reservar espacio para la barra
+Language	Idioma
+Line up a narrow bar	Alinear una barra estrecha
+Load settings from a file	Cargar ajustes desde un archivo
+Make apps that need you glow	Hacer brillar las apps que te necesitan
+Make icons grow under the mouse	Agrandar los iconos bajo el ratón
+Nudge sideways	Desplazar a un lado
+Only this screen's windows	Solo las ventanas de esta pantalla
+Performance mode	Modo de rendimiento
+Pick a color	Elige un color
+Pinned apps	Apps ancladas
+Position	Posición
+Put the apps in the middle	Poner las apps en el centro
+Recycle Bin at the end of the dock	Papelera al final del dock
+Reset everything	Restablecer todo
+Rounded corners	Esquinas redondeadas
+Save my settings to a file	Guardar mis ajustes en un archivo
+Save this bar as a profile	Guardar esta barra como perfil
+See through the bar	Ver a través de la barra
+Show a bar on	Mostrar una barra en
+Show app names	Mostrar nombres de las apps
+Show its name	Mostrar su nombre
+Show seconds	Mostrar segundos
+Show the date	Mostrar la fecha
+Show the welcome again	Mostrar la bienvenida otra vez
+Show window previews	Mostrar vistas previas de ventanas
+Size	Tamaño
+Space between items	Espacio entre elementos
+Stack with	Apilar con
+Start StayBar with Windows	Iniciar StayBar con Windows
+Style	Estilo
+Wait before hiding	Esperar antes de ocultar
+Wait before showing	Esperar antes de mostrar
+What to open	Qué abrir
+What's on it	Qué contiene
+When	Cuándo
+When I click it	Al hacer clic
+Where profiles are kept	Dónde se guardan los perfiles
+Where StayBar keeps its files	Dónde guarda StayBar sus archivos
+Which apps to show	Qué apps mostrar
+Width	Ancho
+Width in percent	Ancho en porcentaje
+Width in pixels	Ancho en píxeles
+Win key shows a hidden bar	La tecla Win muestra una barra oculta
+Win+1 to Win+9	Win+1 a Win+9
+Win+Alt+E and Win+Alt+P	Win+Alt+E y Win+Alt+P
+World clocks	Relojes del mundo
+0 follows the icon size	0 sigue el tamaño de los iconos
+0 makes square corners	0 hace esquinas rectas
+A .txt file someone exported from StayBar	Un archivo .txt que alguien exportó desde StayBar
+A bar across the whole screen, or a dock that fits around its icons	Una barra a lo ancho de la pantalla, o un dock que se ajusta a sus iconos
+A copy of every setting, to keep or to move to another PC	Una copia de cada ajuste, para guardarla o llevarla a otro PC
+A name next to each icon (the window's title, or the app's name)	Un nombre junto a cada icono (el título de la ventana o el nombre de la app)
+A program, a folder, a web address or a command	Un programa, una carpeta, una dirección web o un comando
+A smooth magnifying wave, like a Mac dock	Una suave ola de aumento, como en el dock de un Mac
+After this many seconds without the mouse on it. 0 never fades	Tras estos segundos sin el ratón encima. 0 nunca atenúa
+Apps you chose not to show on the bar	Apps que elegiste no mostrar en la barra
+Behind games: only behind fullscreen games and videos. When covered: while a window touches the bar. Until I point at it: it slides away and comes back when the mouse touches the screen edge	Detrás de juegos: solo detrás de juegos y vídeos a pantalla completa. Al cubrirse: mientras una ventana toca la barra. Hasta que la señale: se aparta y vuelve cuando el ratón toca el borde de la pantalla
+Closes the bar and brings back the Windows taskbar	Cierra la barra y devuelve la barra de tareas de Windows
+Closes the bar and opens it again	Cierra la barra y la vuelve a abrir
+Drag items between the left, middle and right of the bar	Arrastra elementos entre la izquierda, el centro y la derecha de la barra
+Drag things around, resize spaces and stack widgets right on the bar (Win+Alt+E)	Arrastra cosas, cambia el tamaño de los espacios y apila widgets en la propia barra (Win+Alt+E)
+Drag things in, out and around on that screen	Arrastra cosas dentro, fuera y alrededor en esa pantalla
+Each one has its own settings	Cada uno tiene sus propios ajustes
+Each profile is a plain text file you can open and edit	Cada perfil es un archivo de texto que puedes abrir y editar
+Edit the bar, and switch to the next profile (Win+Alt+1 to 4 picks one)	Editar la barra y pasar al siguiente perfil (Win+Alt+1 a 4 elige uno)
+English only for now	Solo en inglés por ahora
+Find apps, open windows and settings, or do quick math	Busca apps, ventanas abiertas y ajustes, o haz cálculos rápidos
+Fine-tune the size of everything on the bar	Ajusta el tamaño de todo lo que hay en la barra
+Fit: just wide enough for what's on it. Automatic: full for the bar, fit for the dock	Ajustado: lo justo para lo que contiene. Automático: completo para la barra, ajustado para el dock
+Floating leaves a small gap around the bar. Automatic: the dock floats, the full-width bar sits at the edge	Flotante deja un pequeño espacio alrededor de la barra. Automático: el dock flota, la barra completa queda en el borde
+High bends the light at the edges like real glass. Standard is lighter on the PC. Automatic follows the performance mode	Alta curva la luz en los bordes como un cristal real. Estándar consume menos. Automático sigue el modo de rendimiento
+How dark the glass is. Lower is clearer	Lo oscuro que es el cristal. Menos es más claro
+How long one focus session lasts	Cuánto dura una sesión de concentración
+How long the bar waits before it slides away	Cuánto espera la barra antes de apartarse
+How long the break after it lasts	Cuánto dura el descanso después
+How long the mouse rests at the screen edge before the bar comes back	Cuánto descansa el ratón en el borde antes de que vuelva la barra
+How see-through the bar gets when it fades	Lo transparente que queda la barra al atenuarse
+It comes back by itself after a restart	Vuelve sola después de reiniciar
+Its own: edit that bar (right-click it, then Edit the bar) and the changes stay on that screen	Propia: edita esa barra (clic derecho en ella y luego Editar la barra) y los cambios se quedan en esa pantalla
+Leave it empty to use	Déjalo vacío para usar
+Like Windows 11. Widgets stay at the sides	Como en Windows 11. Los widgets se quedan a los lados
+Liquid Glass, Frosted, Aurora, Matte, Midnight, Light or Ember	Liquid Glass, Frosted, Aurora, Matte, Midnight, Light o Ember
+Moves the bar left or right	Mueve la barra a la izquierda o a la derecha
+Never gives every window its own icon	Nunca da a cada ventana su propio icono
+Off keeps the history in memory only	Desactivado guarda el historial solo en memoria
+Off shows 1:30 PM instead of 13:30	Desactivado muestra 1:30 PM en vez de 13:30
+Off shows Celsius	Desactivado muestra Celsius
+On: full-screen windows stop above the bar. Off: windows can go under it. Hiding modes never keep space	Activado: las ventanas maximizadas se paran encima de la barra. Desactivado: las ventanas pueden ir debajo. Los modos de ocultar nunca reservan espacio
+Only for the floating dock: a thin line and the Recycle Bin close it off, like on a Mac	Solo para el dock flotante: una línea fina y la Papelera lo cierran, como en un Mac
+Only open ones hides pinned apps until you start them	Solo las abiertas oculta las apps ancladas hasta que las abres
+Open or switch to the first to ninth app on the bar. Add Shift for a new window	Abre o cambia a la primera a novena app de la barra. Añade Mayús para una ventana nueva
+Pick from every widget, with a live preview. To move one, drag it on the bar; drag it off the bar to remove it	Elige entre todos los widgets, con vista previa en vivo. Para mover uno, arrástralo en la barra; arrástralo fuera para quitarlo
+Point at an open app to see small pictures of its windows	Señala una app abierta para ver miniaturas de sus ventanas
+Profiles:	Perfiles:
+Puts every setting back to how StayBar comes. Your pinned apps stay	Devuelve cada ajuste a como viene StayBar. Tus apps ancladas se quedan
+Remembers text you copy. Passwords from password managers are left out	Recuerda el texto que copias. Las contraseñas de los gestores de contraseñas se excluyen
+Replaces your settings with the ones in the file	Sustituye tus ajustes por los del archivo
+Rest the mouse in the bottom-right corner of the screen, like Win+D	Deja el ratón en la esquina inferior derecha de la pantalla, como Win+D
+Right-click an app on the bar to pin it. Drag to reorder; drop one on another to make a folder	Haz clic derecho en una app de la barra para anclarla. Arrastra para reordenar; suelta una sobre otra para crear una carpeta
+See what's running on this PC	Mira qué se está ejecutando en este PC
+Settings, pinned apps, notes and screen time	Ajustes, apps ancladas, notas y tiempo de pantalla
+Show the wallpaper, blurred, behind the bar. Off: a solid bar	Muestra el fondo de pantalla, desenfocado, detrás de la barra. Desactivado: una barra sólida
+Small shows just the essentials; large adds detail	Pequeño muestra lo esencial; grande añade detalle
+Space above and below the items, and around the dock	Espacio arriba y abajo de los elementos, y alrededor del dock
+The color of things that are on or selected	El color de lo que está activado o seleccionado
+The small caption above the value	El pequeño texto encima del valor
+The three short steps from the first start: a look, a layout and a few tips	Los tres pasos cortos del primer inicio: un aspecto, una distribución y algunos consejos
+Things slide, spring and fade. Off makes every change instant	Las cosas se deslizan, rebotan y se desvanecen. Desactivado hace cada cambio instantáneo
+Times look like 23:00-07:00. An app is its file name, like discord.exe	Las horas se escriben como 23:00-07:00. Una app es su nombre de archivo, como discord.exe
+Two small widgets share one spot, one above the other	Dos widgets pequeños comparten un sitio, uno encima del otro
+Type a name. Using a name that exists updates that profile	Escribe un nombre. Usar un nombre que ya existe actualiza ese perfil
+Up to three cities, each with its time zone	Hasta tres ciudades, cada una con su zona horaria
+Used when the width is Percent	Se usa cuando el ancho es Porcentaje
+Used when the width is Pixels	Se usa cuando el ancho es Píxeles
+Usual does what the widget normally does. A command runs in the background	Normal hace lo que el widget hace siempre. Un comando se ejecuta en segundo plano
+When an app flashes for attention (a new message, a finished download)	Cuando una app parpadea pidiendo atención (un mensaje nuevo, una descarga terminada)
+When the bar floats	Cuando la barra flota
+When the bar is hidden, pressing Win shows it for a moment	Con la barra oculta, pulsar Win la muestra un momento
+Where a bar narrower than the screen sits	Dónde se sitúa una barra más estrecha que la pantalla
+Which edge of the screen the bar sits on	En qué borde de la pantalla está la barra
+With a bar on each screen, every bar shows the windows on its own screen	Con una barra en cada pantalla, cada barra muestra las ventanas de su pantalla
+With more than one screen connected	Con más de una pantalla conectada
+You can add it back from Add widgets	Puedes volver a añadirlo desde Añadir widgets
+Clicking it runs the command again, unless you set a click action above.	Al hacer clic se vuelve a ejecutar el comando, salvo que pongas una acción de clic arriba.
+Drag to arrange. Click a widget for its settings; point at one and press × to take it off the bar.	Arrastra para ordenar. Haz clic en un widget para sus ajustes; señala uno y pulsa × para quitarlo de la barra.
+Low energy uses simpler glass, fewer animations and slower updates, so the bar needs well under half the processor time.	Bajo consumo usa un cristal más sencillo, menos animaciones y actualizaciones más lentas, así la barra necesita bastante menos de la mitad del procesador.
+None yet. Right-click an app on the bar, then More options › Name and icon.	Ninguna todavía. Haz clic derecho en una app de la barra y luego Más opciones › Nombre e icono.
+Nothing hidden. To hide an app: right-click it on the bar, then More options › Name and icon.	Nada oculto. Para ocultar una app: clic derecho en ella en la barra y luego Más opciones › Nombre e icono.
+The clocks of this widget are set on the Widgets page (World clocks).	Los relojes de este widget se ajustan en la página Widgets (Relojes del mundo).
+This tile shows	Este mosaico muestra
+Your timetable is a text file, one class per line, like "Mon,Wed 08:30-09:25 Maths | Room 12". Calendar events from a Calendar events widget show up here too.	Tu horario es un archivo de texto, una clase por línea, como "Mon,Wed 08:30-09:25 Mates | Aula 12". Los eventos de un widget de Eventos del calendario también aparecen aquí.
+Always	Siempre
+At the edge	En el borde
+Automatic	Automático
+Balanced	Equilibrado
+Behind games	Detrás de juegos
+Bottom	Abajo
+Every screen	Todas las pantallas
+Fit	Ajustado
+Floating	Flotante
+Floating dock	Dock flotante
+From my wallpaper	De mi fondo de pantalla
+Full	Completo
+Full-width bar	Barra completa
+High	Alta
+Its own	Propia
+Large	Grande
+Left	Izquierda
+Low energy	Bajo consumo
+Main screen	Pantalla principal
+Medium	Mediano
+Middle	Centro
+My pick	Mi elección
+Never	Nunca
+Off	Desactivado
+Only open ones	Solo las abiertas
+Percent	Porcentaje
+Pinned and open	Ancladas y abiertas
+Pixels	Píxeles
+Right	Derecha
+Same as main	Igual que la principal
+Same as the main screen	Igual que la pantalla principal
+Screens I pick	Las que elija
+Small	Pequeño
+Standard	Estándar
+Top	Arriba
+Until I point at it	Hasta que la señale
+When covered	Al cubrirse
+When it's full	Cuando está llena
+Windows color	Color de Windows
+Add	Añadir
+Add the rule	Añadir la regla
+Edit	Editar
+Edit the list	Editar la lista
+Import…	Importar…
+Load…	Cargar…
+Quit	Salir
+Remove	Quitar
+Reset this page	Restablecer esta página
+Reset…	Restablecer…
+Restart	Reiniciar
+Save…	Guardar…
+Show	Mostrar
+Show it again	Mostrarla otra vez
+Split the stack	Separar la pila
+Timetable	Horario
+Undo	Deshacer
++   Add widgets	+   Añadir widgets
+Browse	Examinar
+Save	Guardar
+Show me	Muéstramelo
+Stack	Apilar
+24-hour clock	Reloj de 24 horas
+A space that pushes things apart	Un espacio que separa las cosas
+A thin line between groups	Una línea fina entre grupos
+A widget (opens the gallery)	Un widget (abre la galería)
+Add another one	Añadir otro
+Add widgets	Añadir widgets
+Change city…	Cambiar de ciudad…
+Change this widget	Cambiar este widget
+Clear history	Borrar el historial
+Copy path	Copiar la ruta
+Copy the time	Copiar la hora
+Date and time settings	Ajustes de fecha y hora
+Documents	Documentos
+Downloads	Descargas
+Eject	Expulsar
+Empty Recycle Bin	Vaciar la Papelera
+Hide the bar until I point at it	Ocultar la barra hasta que la señale
+Lock	Bloquear
+Microphone privacy settings	Ajustes de privacidad del micrófono
+Move out of folder	Sacar de la carpeta
+Mute	Silenciar
+No USB drives	No hay unidades USB
+Open	Abrir
+Open Downloads	Abrir Descargas
+Open file location	Abrir la ubicación del archivo
+Open folder	Abrir la carpeta
+Open This PC	Abrir Este equipo
+Pin to bar	Anclar a la barra
+Pin to the bar	Anclar a la barra
+Power settings	Ajustes de energía
+Quit StayBar	Salir de StayBar
+Refresh	Actualizar
+Remove from the bar	Quitar de la barra
+Rename folder…	Renombrar la carpeta…
+Reset	Restablecer
+Restart…	Reiniciar…
+Run as administrator	Ejecutar como administrador
+Settings	Ajustes
+Show date	Mostrar la fecha
+Show in folder	Mostrar en la carpeta
+Shut down…	Apagar…
+Sign out…	Cerrar sesión…
+Sleep	Suspender
+Sound input settings	Ajustes de entrada de sonido
+Sound settings	Ajustes de sonido
+Undo the last layout change	Deshacer el último cambio de distribución
+Ungroup	Desagrupar
+Unstack	Desapilar
+Volume mixer	Mezclador de volumen
+Windows Calculator	Calculadora de Windows
+Windows clipboard (Win+V)	Portapapeles de Windows (Win+V)
+Windows volume mixer	Mezclador de volumen de Windows
+Edit the pinned apps list	Editar la lista de apps ancladas
+Profiles	Perfiles
+Restart StayBar	Reiniciar StayBar
+Search apps  (Alt+Space)	Buscar apps  (Alt+Espacio)
+Task Manager	Administrador de tareas
+Theme	Tema
+When to hide the bar	Cuándo ocultar la barra
+Recent	Recientes
+Recent files	Archivos recientes
+Manage profiles…	Gestionar perfiles…
+More options	Más opciones
+Name and icon	Nombre e icono
+Save this bar as a profile…	Guardar esta barra como perfil…
+Air quality	Calidad del aire
+Alarms	Alarmas
+Analog clock	Reloj analógico
+Audio level	Nivel de audio
+Audio output	Salida de audio
+Battery	Batería
+Battery health	Salud de la batería
+Calculator	Calculadora
+Calendar events	Eventos del calendario
+Claude Code usage	Uso de Claude Code
+Color picker	Selector de color
+Countdown	Cuenta atrás
+CPU	CPU
+CPU + RAM bars	Barras de CPU + RAM
+Crypto prices	Precios de criptomonedas
+Custom (script)	Personalizado (script)
+Digital clock	Reloj digital
+Disk activity	Actividad del disco
+Disk space	Espacio en disco
+Exchange rates	Tipos de cambio
+Eye breaks	Descansos para la vista
+Flip clock	Reloj de tarjetas
+GitHub activity	Actividad en GitHub
+GPU	GPU
+Habit tracker	Seguimiento de hábitos
+Headlines	Titulares
+Keyboard language	Idioma del teclado
+Latest download	Última descarga
+Launcher tile	Mosaico de inicio rápido
+Memory	Memoria
+Microphone	Micrófono
+Moon phase	Fase lunar
+Network speed	Velocidad de red
+Next class	Próxima clase
+Notifications	Notificaciones
+Now playing	Reproduciendo
+Ping & IP	Ping e IP
+Power	Energía
+Power mode	Modo de energía
+Quick note	Nota rápida
+Quick settings	Ajustes rápidos
+Quick translate	Traducción rápida
+Recycle Bin	Papelera
+Safely remove	Quitar de forma segura
+Screen time	Tiempo de pantalla
+Screenshot	Captura de pantalla
+Search	Buscar
+Show desktop	Mostrar escritorio
+Start	Inicio
+Stocks	Bolsa
+Stopwatch	Cronómetro
+Sunrise & sunset	Amanecer y atardecer
+Time progress	Progreso del tiempo
+Timer	Temporizador
+To-do list	Lista de tareas
+Top process	Proceso principal
+Unit converter	Conversor de unidades
+Uptime	Tiempo encendido
+Week strip	Franja de la semana
+Wi-Fi & Bluetooth	Wi-Fi y Bluetooth
+Wi-Fi signal	Señal Wi-Fi
+Word of the day	Palabra del día
+A big clock with seconds and the date. Click for notifications and calendar.	Un reloj grande con segundos y la fecha. Haz clic para las notificaciones y el calendario.
+A countdown timer. Click to start or pause; right-click for quick times.	Un temporizador. Haz clic para iniciar o pausar; clic derecho para tiempos rápidos.
+A dot for each day you kept a habit. Click to tick today off.	Un punto por cada día que mantuviste un hábito. Haz clic para marcar hoy.
+A live level meter for what's playing.	Un medidor de nivel en vivo de lo que suena.
+A new English word every day, with its meaning. Works offline.	Una palabra inglesa nueva cada día, con su significado. Funciona sin conexión.
+A Pomodoro timer: focus, then a short break. Click to start or pause.	Un temporizador Pomodoro: concentración y luego un descanso corto. Haz clic para iniciar o pausar.
+A quick calculator: type a sum, press Enter. Results stay in a short history.	Una calculadora rápida: escribe una operación y pulsa Intro. Los resultados quedan en un breve historial.
+A seven-segment clock that glows in your accent color.	Un reloj de siete segmentos que brilla en tu color de resalte.
+A small clock face with hands, and the date next to it.	Una pequeña esfera con agujas, y la fecha al lado.
+A sticky note that lives on the bar. Click to write; it saves as you type.	Una nota adhesiva que vive en la barra. Haz clic para escribir; se guarda mientras escribes.
+A thin strip at the very edge. Click to show the desktop.	Una franja fina en el mismo borde. Haz clic para mostrar el escritorio.
+A tile that opens an app, a file, a folder or a website.	Un mosaico que abre una app, un archivo, una carpeta o una web.
+Bitcoin, Ethereum and more, with the 24-hour change (CoinGecko, free).	Bitcoin, Ethereum y más, con el cambio en 24 horas (CoinGecko, gratis).
+Charge level and time left. Only on PCs with a battery.	Nivel de carga y tiempo restante. Solo en PCs con batería.
+Click to start or pause, right-click to reset.	Haz clic para iniciar o pausar, clic derecho para reiniciar.
+CPU load with a live graph, and the temperature when Windows reports one.	Carga de la CPU con un gráfico en vivo, y la temperatura cuando Windows la indica.
+Currency rates from the European Central Bank (frankfurter.app, free).	Tipos de cambio del Banco Central Europeo (frankfurter.app, gratis).
+Current weather and a 7-day forecast from Open-Meteo. Set your city in Settings.	El tiempo actual y la previsión de 7 días de Open-Meteo. Elige tu ciudad en Ajustes.
+Daily alarms with a notification and a sound. Set them in the widget settings.	Alarmas diarias con un aviso y un sonido. Ajústalas en los ajustes del widget.
+Days left until a date: exams, holidays, a deadline.	Días que faltan hasta una fecha: exámenes, vacaciones, una entrega.
+Free space on the Windows drive.	Espacio libre en la unidad de Windows.
+Graphics card load (the same number Task Manager shows).	Carga de la tarjeta gráfica (el mismo número que muestra el Administrador de tareas).
+Headlines from news feeds you choose (RSS or Atom). Click one to read it.	Titulares de los canales de noticias que elijas (RSS o Atom). Haz clic en uno para leerlo.
+Hours and minutes on two flip cards, like an old desk clock.	Horas y minutos en dos tarjetas que giran, como un viejo reloj de escritorio.
+How long the PC has been on since the last restart.	Cuánto tiempo lleva encendido el PC desde el último reinicio.
+How long you've used the PC today, by hour. Click for your top apps.	Cuánto has usado el PC hoy, por horas. Haz clic para tus apps más usadas.
+How much charge your battery still holds compared to new, and its charge cycles.	Cuánta carga conserva tu batería comparada con nueva, y sus ciclos de carga.
+How much of the day, week, month or year has gone by.	Cuánto ha pasado del día, la semana, el mes o el año.
+How much RAM is in use, with a graph.	Cuánta RAM está en uso, con un gráfico.
+Length, weight, temperature, speed and currencies (rates from frankfurter.app).	Longitud, peso, temperatura, velocidad y monedas (tipos de frankfurter.app).
+Live disk read and write speed with a graph.	Velocidad de lectura y escritura del disco en vivo, con un gráfico.
+Live download and upload speed with a graph.	Velocidad de descarga y subida en vivo, con un gráfico.
+Lock, sleep, restart, shut down or sign out.	Bloquear, suspender, reiniciar, apagar o cerrar sesión.
+Mute or unmute your microphone. A dot shows when an app is using the mic or the camera.	Silencia o activa tu micrófono. Un punto aparece cuando una app usa el micrófono o la cámara.
+Opens the notification center.	Abre el centro de notificaciones.
+Opens the Start menu. Right-click for the power user menu.	Abre el menú Inicio. Clic derecho para el menú de usuario avanzado.
+Pick any color on the screen; its hex code is copied.	Elige cualquier color de la pantalla; se copia su código hex.
+Runs a command or PowerShell line every so often and shows what it prints. Like a Rainmeter or Polybar module.	Ejecuta un comando o una línea de PowerShell cada cierto tiempo y muestra lo que imprime. Como un módulo de Rainmeter o Polybar.
+Shows the input language (ENG, UKR, ESP...). Click to switch.	Muestra el idioma de entrada (ENG, UKR, ESP...). Haz clic para cambiarlo.
+Shows when the Recycle Bin has something in it. Right-click to empty it.	Muestra cuándo la Papelera tiene algo. Clic derecho para vaciarla.
+Snip part of the screen (like Win+Shift+S). Right-click for the Snipping Tool.	Recorta parte de la pantalla (como Win+Mayús+S). Clic derecho para la Herramienta Recortes.
+Song, artist, album art and play/pause/next for Spotify, browsers and any player. Hides when nothing plays.	Canción, artista, carátula y reproducir/pausa/siguiente para Spotify, navegadores y cualquier reproductor. Se oculta cuando no suena nada.
+StayBar's own fast app launcher (Alt+Space). Right-click for Windows Search.	El lanzador de apps rápido de StayBar (Alt+Espacio). Clic derecho para la búsqueda de Windows.
+Stock prices and today's change (Yahoo Finance's public data; delayed).	Precios de acciones y el cambio de hoy (datos públicos de Yahoo Finance; con retraso).
+Switch between best efficiency, balanced and best performance (or your power plans).	Cambia entre máxima eficiencia, equilibrado y máximo rendimiento (o tus planes de energía).
+Switch between speakers and headphones in one click.	Cambia entre altavoces y auriculares con un clic.
+The 20-20-20 rule: every 20 minutes of screen time, look 20 feet away for 20 seconds.	La regla 20-20-20: cada 20 minutos de pantalla, mira a 6 metros durante 20 segundos.
+The app using the most CPU right now (or memory). Click for Task Manager.	La app que más CPU usa ahora mismo (o memoria). Haz clic para el Administrador de tareas.
+The class you're in, or the next one, from a simple weekly timetable you write (and calendar events).	La clase en la que estás, o la siguiente, según un horario semanal sencillo que escribes tú (y los eventos del calendario).
+The European air quality index and PM2.5 for your weather city (Open-Meteo).	El índice europeo de calidad del aire y PM2.5 de la ciudad del tiempo (Open-Meteo).
+The last 30 things you copied. Click one to copy it again.	Las últimas 30 cosas que copiaste. Haz clic en una para copiarla otra vez.
+The newest file in Downloads. Click to open it, or drag it out of the bar.	El archivo más nuevo de Descargas. Haz clic para abrirlo, o arrástralo fuera de la barra.
+The next sunrise or sunset for your weather city. Worked out on your PC, no internet needed.	El próximo amanecer o atardecer en la ciudad del tiempo. Se calcula en tu PC, sin internet.
+The volume of each app that's playing sound, in a flyout.	El volumen de cada app que está sonando, en un panel.
+The Wi-Fi network you're on and how strong the signal is.	La red Wi-Fi en la que estás y la intensidad de la señal.
+This week at a glance, today highlighted. Click for the month calendar.	Esta semana de un vistazo, con hoy resaltado. Haz clic para el calendario del mes.
+Tokens and sessions today, read from Claude Code's local logs. Nothing is sent anywhere.	Tokens y sesiones de hoy, leídos de los registros locales de Claude Code. No se envía nada.
+Tonight's moon and how much of it is lit.	La luna de esta noche y cuánto está iluminada.
+Two compact meters for CPU and memory.	Dos medidores compactos para CPU y memoria.
+Two pill buttons: tap to turn Wi-Fi or Bluetooth on and off, the arrow opens settings.	Dos botones: tócalos para activar o desactivar Wi-Fi o Bluetooth; la flecha abre los ajustes.
+Type a word or a sentence and translate it (MyMemory, free; only when you ask).	Escribe una palabra o una frase y tradúcela (MyMemory, gratis; solo cuando lo pides).
+Up to three other time zones. Pick them in Settings > Widgets.	Hasta tres zonas horarias más. Elígelas en Ajustes > Widgets.
+Upcoming events from a calendar link (Google or Outlook "secret address in iCal format").	Próximos eventos de un enlace de calendario (Google u Outlook, "dirección secreta en formato iCal").
+USB drives that are plugged in; click one to eject it safely.	Unidades USB conectadas; haz clic en una para expulsarla con seguridad.
+Wi-Fi, sound and battery icons that open Windows quick settings.	Iconos de Wi-Fi, sonido y batería que abren los ajustes rápidos de Windows.
+Your internet latency, public IP address, and whether a VPN is on.	Tu latencia de internet, tu IP pública y si hay una VPN activa.
+Your public GitHub contribution calendar, the last few months.	Tu calendario de contribuciones públicas en GitHub, de los últimos meses.
+Your to-dos with checkboxes, saved on this PC. Click to add and tick them off.	Tus tareas con casillas, guardadas en este PC. Haz clic para añadirlas y marcarlas.
+All	Todos
+Essentials	Esenciales
+Media	Multimedia
+System	Sistema
+Network	Red
+Time & weather	Hora y tiempo
+Productivity	Productividad
+Study	Estudio
+Toggles	Interruptores
+Info	Información
+Dev	Desarrollo
+Custom	Personalizado
+Your bar	Tu barra
+looks	estilos
+Add to bar	Añadir a la barra
+Remove from bar	Quitar de la barra
+Not on your bar	No está en tu barra
+Not available on this PC	No disponible en este PC
+Search widgets	Buscar widgets
+Search settings	Buscar ajustes
+Pick a look	Elige un aspecto
+Pick a layout	Elige una distribución
+You're all set	Todo listo
+Next	Siguiente
+Back	Atrás
+Skip	Omitir
+Start using it	Empezar
+Live preview	Vista previa en vivo
+Advanced	Avanzado
+Show the finer options	Mostrar las opciones más finas
+Language	Idioma
+Automatic follows the language of Windows. Changing it restarts StayBar	Automático sigue el idioma de Windows. Cambiarlo reinicia StayBar
+Volume	Volumen
+Brightness	Brillo
+Volume slider. Drag it, or scroll over it. Click the speaker to mute.	Control de volumen. Arrástralo o usa la rueda encima. Haz clic en el altavoz para silenciar.
+Screen brightness for laptops and monitors that support it. Scroll or drag.	Brillo de la pantalla en portátiles y monitores compatibles. Usa la rueda o arrastra.
+{0} to choose from, {1} on your bar. Double-click one to add it.	{0} para elegir, {1} en tu barra. Haz doble clic en uno para añadirlo.

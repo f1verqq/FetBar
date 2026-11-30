@@ -4,12 +4,18 @@ An always-on replacement for the Windows 11 taskbar: a full-width bar, or a floa
 
 ![The bar in Liquid Glass](screenshots/10-selftest-bar.png)
 
-## Start it
+## Install
 1. Quit lumabar or any other taskbar replacement first. Two bars stack on top of each other.
-2. Double-click **build.bat** (only needed after changing the code). It creates StayBar.exe.
-3. Double-click **StayBar.exe**. The first time, a short welcome lets you pick a look and a layout (and asks whether this is an older or slow PC).
+2. Download the latest **StayBar-vX.Y.zip** from [Releases](../../releases) and unzip it anywhere.
+3. Right-click **install.ps1** and choose **Run with PowerShell** (or run `powershell -ExecutionPolicy Bypass -File .\install.ps1`). It copies StayBar to `%LOCALAPPDATA%\Programs\StayBar`, adds it to the Start menu and starts it. No admin rights needed.
+4. The first time, a short welcome lets you pick a look and a layout (and asks whether this is an older or slow PC).
 
-Nothing to install: it uses the C# compiler and Windows APIs that come with Windows.
+To remove it: run `uninstall.ps1` from `%LOCALAPPDATA%\Programs\StayBar`. It quits StayBar, brings the Windows taskbar back and removes the files; your settings stay unless you add `-RemoveSettings`. If anything ever goes wrong, **restore-taskbar.bat** brings the Windows taskbar back.
+
+Windows may warn that StayBar.exe comes from an unknown publisher (it isn't code-signed yet): choose **More info > Run anyway**, or build it yourself.
+
+## Build it yourself
+Double-click **build.bat**. It creates StayBar.exe with the C# compiler that comes with Windows: nothing to install. Every push is also built on GitHub, and a version tag (`v3.1`) publishes a release with the zip.
 
 ![The first-run welcome](screenshots/26-welcome.png)
 
@@ -18,7 +24,7 @@ Nothing to install: it uses the C# compiler and Windows APIs that come with Wind
 |---|---|---|---|
 | Start | Start menu | Power user menu (Win+X) | |
 | Search | StayBar launcher (also **Alt+Space**) | Windows Search | |
-| App icon | Open / switch / minimize; more clicks cycle windows | Open a new window, Pin to the bar / Unpin, Close, and **More options** (recent files, private window, window list, **name and icon**: rename, change icon, hide) | Middle click: new window. **Hover: live previews.** Drag to reorder. Drop one app onto another to make a folder. Drag off the bar to unpin. Drop files on it to open them with it |
+| App icon | Open / switch / minimize; more clicks cycle windows | Open a new window, Pin to the bar / Unpin, Close, and **More options** (the app's own jump list of recent items, as on the Windows taskbar; private window, window list, **name and icon**: rename, change icon, hide) | Middle click: new window. **Hover: live previews.** Drag to reorder. Drop one app onto another to make a folder. Drag off the bar to unpin. Drop files on it to open them with it |
 | Now playing | Open the player; buttons: previous / play-pause / next | | Hides when nothing plays |
 | Volume / Brightness | Drag the bar, or click the icon to mute | Sound / display settings | **Scroll over it** to change |
 | Wi-Fi / Bluetooth pills | Turn on/off | Settings | Arrow: settings |
@@ -70,6 +76,12 @@ Accent: pick a color, **match your wallpaper**, or use the Windows accent; each 
 ![Liquid Glass over a bright, a dark and a busy backdrop](screenshots/25-liquid-glass.png)
 
 ![Every theme, tiles and dock](screenshots/11-themes.png)
+
+## Languages
+English, Español, Українська, Русский and Català. Settings > General > Language; Automatic follows the language of Windows. The translations are plain text files in `lang\` (English, a tab, the translation), built into the exe; a missing line stays English, so adding or fixing a translation is one line.
+
+## Keyboard
+Settings and the Widget gallery work without a mouse: Tab moves between controls (a ring shows where you are), Enter or Space presses, the arrow keys move a choice, a slider (Home / End / Page Up / Page Down too) or the gallery's categories, and every control has a name for screen readers.
 
 ## Settings
 Right-click empty space and choose **Settings**, or run `StayBar.exe --settings`. The pages follow what you want to do: **Look** (theme, style, size, floating or at the edge, position, color), **Widgets** (what's on the bar and where), **Apps**, **Behavior** (hiding, pointing at things, shortcuts), **Profiles & automation**, **Screens** and **General** (startup, performance, backup and reset), plus a page for each widget.

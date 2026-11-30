@@ -606,4 +606,161 @@ namespace StayBar
             return result;
         }
     }
+
+    // ------------------------------------------------------------------
+    // Jump lists: an app's own Recent and Frequent items, read the way the Windows taskbar reads them
+    // (IApplicationDocumentLists with the app's AppUserModelID). Items are files or shortcuts.
+    // ------------------------------------------------------------------
+    static class JumpList
+    {
+        [ComImport, Guid("3c594f9f-9f30-47a1-979a-c9e83d3d0a06"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IApplicationDocumentLists
+        {
+            void SetAppID([MarshalAs(UnmanagedType.LPWStr)] string pszAppID);
+            [PreserveSig] int GetList(int listType, uint cItemsDesired, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out object ppv);
+        }
+
+        [ComImport, Guid("86bec222-30f2-47e0-9f25-60d11cd75c28")]
+        class ApplicationDocumentListsCom { }
+
+        [ComImport, Guid("92CA9DCD-5622-4bba-A805-5E9F541BD8C9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IObjectArray
+        {
+            void GetCount(out uint cObjects);
+            [PreserveSig] int GetAt(uint uiIndex, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out object ppv);
+        }
+
+        [ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IShellItem
+        {
+            void BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv);
+            void GetParent(out IShellItem ppsi);
+            [PreserveSig] int GetDisplayName(uint sigdnName, out IntPtr ppszName);
+            void GetAttributes(uint sfgaoMask, out uint psfgaoAttribs);
+            void Compare(IShellItem psi, uint hint, out int piOrder);
+        }
+
+        [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IShellLinkW
+        {
+            void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile, int cch, IntPtr pfd, uint fFlags);
+            void GetIDList(out IntPtr ppidl);
+            void SetIDList(IntPtr pidl);
+            void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszName, int cch);
+            void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+            void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszDir, int cch);
+            void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
+            void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszArgs, int cch);
+        }
+
+        static readonly Guid IID_IObjectArray = new Guid("92CA9DCD-5622-4bba-A805-5E9F541BD8C9");
+        static readonly Guid IID_IShellItem = new Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe");
+        static readonly Guid IID_IShellLinkW = new Guid("000214F9-0000-0000-C000-000000000046");
+        const uint SIGDN_NORMALDISPLAY = 0, SIGDN_FILESYSPATH = 0x80058000, SIGDN_DESKTOPABSOLUTEPARSING = 0x80028000;
+
+        public class Entry { public string Name, Path, Args; }
+
+        // The IDs Windows files an app's list under when the app never set its own: Explorer has a fixed one;
+        // other apps use their path with the system folders written as known-folder IDs.
+        public static IEnumerable<string> ImplicitIds(string exePath)
+        {
+            if (string.IsNullOrEmpty(exePath)) yield break;
+            if (System.IO.Path.GetFileName(exePath).Equals("explorer.exe", StringComparison.OrdinalIgnoreCase)) { yield return "Microsoft.Windows.Explorer"; yield break; }
+            var folders = new[]
+            {
+                new[] { Environment.GetFolderPath(Environment.SpecialFolder.System), "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}" },
+                new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}" },
+                new[] { Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "{6D809377-6AF0-444B-8957-A3773F02200E}" },
+                new[] { Environment.GetFolderPath(Environment.SpecialFolder.Windows), "{F38BF404-1D43-42F2-9305-67DE0B28FC23}" },
+                new[] { Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "{F1B32785-6FBA-4FCF-9D55-7B8E7F157091}" },
+                new[] { Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "{3EB685DB-65F9-4CF6-A03A-E3EF65729F3D}" },
+            };
+            foreach (string[] f in folders)
+                if (!string.IsNullOrEmpty(f[0]) && exePath.StartsWith(f[0] + "\\", StringComparison.OrdinalIgnoreCase))
+                    yield return f[1] + exePath.Substring(f[0].Length);
+            yield return exePath;
+        }
+
+        // Up to max items for the first AppID that has a list: Recent first, then Frequent (no repeats).
+        public static List<Entry> For(IEnumerable<string> appIds, int max)
+        {
+            var result = new List<Entry>();
+            foreach (string id in appIds)
+            {
+                if (string.IsNullOrEmpty(id)) continue;
+                try
+                {
+                    Read(id, 0, max, result);                                   // ADLT_RECENT
+                    if (result.Count < max) Read(id, 1, max, result);           // ADLT_FREQUENT
+                }
+                catch (Exception ex) { Program.Log("Jump list (" + id + "): " + ex.Message); }
+                if (result.Count > 0) break;
+            }
+            return result;
+        }
+
+        static void Read(string appId, int listType, int max, List<Entry> into)
+        {
+            var lists = (IApplicationDocumentLists)new ApplicationDocumentListsCom();
+            try
+            {
+                lists.SetAppID(appId);
+                Guid iid = IID_IObjectArray;
+                object o;
+                if (lists.GetList(listType, (uint)(max * 2), ref iid, out o) != 0 || o == null) return;
+                var arr = (IObjectArray)o;
+                uint n;
+                arr.GetCount(out n);
+                for (uint i = 0; i < n && into.Count < max; i++)
+                {
+                    Entry e = ItemAt(arr, i);
+                    if (e == null || string.IsNullOrEmpty(e.Path)) continue;
+                    if (into.Any(x => string.Equals(x.Path, e.Path, StringComparison.OrdinalIgnoreCase) && x.Args == e.Args)) continue;
+                    into.Add(e);
+                }
+                Marshal.ReleaseComObject(arr);
+            }
+            finally { Marshal.ReleaseComObject(lists); }
+        }
+
+        static Entry ItemAt(IObjectArray arr, uint i)
+        {
+            object o;
+            Guid iidItem = IID_IShellItem;
+            if (arr.GetAt(i, ref iidItem, out o) == 0 && o != null)
+            {
+                var it = (IShellItem)o;
+                try
+                {
+                    string path = Name(it, SIGDN_FILESYSPATH) ?? Name(it, SIGDN_DESKTOPABSOLUTEPARSING);
+                    string name = Name(it, SIGDN_NORMALDISPLAY) ?? System.IO.Path.GetFileName(path);
+                    return new Entry { Name = name, Path = path, Args = "" };
+                }
+                finally { Marshal.ReleaseComObject(it); }
+            }
+            Guid iidLink = IID_IShellLinkW;
+            if (arr.GetAt(i, ref iidLink, out o) == 0 && o != null)
+            {
+                var ln = (IShellLinkW)o;
+                try
+                {
+                    var p = new StringBuilder(1024); var a = new StringBuilder(2048); var d = new StringBuilder(512);
+                    ln.GetPath(p, p.Capacity, IntPtr.Zero, 0);
+                    ln.GetArguments(a, a.Capacity);
+                    try { ln.GetDescription(d, d.Capacity); } catch { }
+                    string name = d.Length > 0 ? d.ToString() : System.IO.Path.GetFileNameWithoutExtension(p.ToString());
+                    return new Entry { Name = name, Path = p.ToString(), Args = a.ToString() };
+                }
+                finally { Marshal.ReleaseComObject(ln); }
+            }
+            return null;
+        }
+
+        static string Name(IShellItem it, uint sigdn)
+        {
+            IntPtr s;
+            if (it.GetDisplayName(sigdn, out s) != 0 || s == IntPtr.Zero) return null;
+            try { return Marshal.PtrToStringUni(s); } finally { Marshal.FreeCoTaskMem(s); }
+        }
+    }
 }

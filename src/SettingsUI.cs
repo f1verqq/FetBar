@@ -37,6 +37,42 @@ namespace StayBar
 
         protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hot = true; Invalidate(); }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = false; Invalidate(); }
+
+        // ---- keyboard: every control can take focus (Tab), shows a ring while it has it (only once the
+        // keyboard is being used: ShowFocusCues), and Enter or Space works like a click ----
+        protected virtual bool Focusable { get { return true; } }
+
+        protected override void OnCreateControl()
+        {
+            base.OnCreateControl();
+            SetStyle(ControlStyles.Selectable, Focusable);
+            TabStop = Focusable;
+        }
+
+        protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+        protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.Handled) return;
+            if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Space) { OnKeyActivate(); e.Handled = true; e.SuppressKeyPress = true; }
+        }
+
+        protected virtual void OnKeyActivate() { OnClick(EventArgs.Empty); }
+
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (m.Msg == 0x000F && Focused && ShowFocusCues && Focusable && Width > 4 && Height > 4)   // WM_PAINT: the ring on top
+                using (Graphics g = CreateGraphics())
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    var r = new RectangleF(1.5f, 1.5f, Width - 3f, Height - 3f);
+                    using (GraphicsPath p = Gfx.Squircle(r, Math.Min(r.Height / 2f, Card.Radius)))
+                    using (var pen = new Pen(Config.Accent, 2f)) g.DrawPath(pen, p);
+                }
+        }
     }
 
     class ToggleSwitch : SmoothControl
@@ -79,7 +115,21 @@ namespace StayBar
         public event EventHandler Changed;
         public int Selected { get { return selected; } set { selected = value; Invalidate(); } }
 
-        public Segmented(string[] options, int selected) { this.options = options; this.selected = selected; }
+        public Segmented(string[] options, int selected) { this.options = Array.ConvertAll(options, L.T); this.selected = selected; }
+
+        protected override bool IsInputKey(Keys k) { return k == Keys.Left || k == Keys.Right || base.IsInputKey(k); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            int d = e.KeyCode == Keys.Left ? -1 : e.KeyCode == Keys.Right ? 1 : 0;
+            if (d != 0)
+            {
+                int n = Math.Max(0, Math.Min(options.Length - 1, selected + d));
+                if (n != selected) { selected = n; Invalidate(); if (Changed != null) Changed(this, EventArgs.Empty); }
+                e.Handled = true; return;
+            }
+            base.OnKeyDown(e);
+        }
+        protected override void OnKeyActivate() { }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
@@ -152,6 +202,23 @@ namespace StayBar
         protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (dragging) SetFrom(e.X); }
         protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); dragging = false; Capture = false; Invalidate(); }
         protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); Value += e.Delta > 0 ? 1 : -1; }
+        protected override bool IsInputKey(Keys k) { return k == Keys.Left || k == Keys.Right || k == Keys.Up || k == Keys.Down || base.IsInputKey(k); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            int page = Math.Max(1, (max - min) / 10);
+            switch (e.KeyCode)
+            {
+                case Keys.Left: case Keys.Down: Value -= 1; break;
+                case Keys.Right: case Keys.Up: Value += 1; break;
+                case Keys.PageDown: Value -= page; break;
+                case Keys.PageUp: Value += page; break;
+                case Keys.Home: Value = min; break;
+                case Keys.End: Value = max; break;
+                default: base.OnKeyDown(e); return;
+            }
+            e.Handled = true;
+        }
+        protected override void OnKeyActivate() { }
 
         void SetFrom(int x)
         {
@@ -214,7 +281,7 @@ namespace StayBar
     class PillButton : SmoothControl
     {
         public bool Primary;
-        public PillButton(string text, bool primary) { Text = text; Primary = primary; }
+        public PillButton(string text, bool primary) { Text = L.T(text); Primary = primary; }
 
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -363,7 +430,7 @@ namespace StayBar
                 using (var pen = new Pen(Color.FromArgb(24, 255, 255, 255), 1f)) g.DrawPath(pen, p);
             }
             using (var f = new Font(Faces.Small, Gfx.Px(10.5f * sc), GraphicsUnit.Pixel))
-            Gfx.Text(g, "Live preview", f, Color.FromArgb(210, 255, 255, 255), 12 * sc, 8 * sc);
+            Gfx.Text(g, L.T("Live preview"), f, Color.FromArgb(210, 255, 255, 255), 12 * sc, 8 * sc);
         }
 
         protected override void Dispose(bool disposing) { if (disposing && bmp != null) { bmp.Dispose(); bmp = null; } base.Dispose(disposing); }
@@ -616,7 +683,8 @@ namespace StayBar
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape) { Close(); return; }
-            if (e.KeyCode == Keys.Enter && Selected != null) { Toggle(Selected); e.Handled = true; e.SuppressKeyPress = true; return; }
+            // Enter in the search field adds or removes the widget it found (a focused tile handles its own Enter)
+            if (e.KeyCode == Keys.Enter && Selected != null && search.Focused) { Toggle(Selected); e.Handled = true; e.SuppressKeyPress = true; return; }
             base.OnKeyDown(e);
         }
 
@@ -788,6 +856,7 @@ namespace StayBar
     // "Widgets" and one quiet line under it.
     class GalleryTitle : SmoothControl
     {
+        protected override bool Focusable { get { return false; } }
         readonly float sc;
         readonly Font big, small;
         public GalleryTitle(GalleryForm owner, float sc)
@@ -802,8 +871,8 @@ namespace StayBar
         {
             Graphics g = Prep(e);
             int on = Widgets.All.Count(GalleryForm.IsOn);
-            Gfx.Text(g, "Widgets", big, Theme.Text, 0, 0);
-            Gfx.Text(g, Widgets.All.Count + " to choose from, " + on + " on your bar. Double-click one to add it.", small, Theme.SubText, 1 * sc, 38 * sc);
+            Gfx.Text(g, L.T("Widgets"), big, Theme.Text, 0, 0);
+            Gfx.Text(g, string.Format(L.T("{0} to choose from, {1} on your bar. Double-click one to add it."), Widgets.All.Count, on), small, Theme.SubText, 1 * sc, 38 * sc);
         }
     }
 
@@ -827,18 +896,32 @@ namespace StayBar
         {
             boxes.Clear();
             float pad = 14 * sc, gap = 4 * sc, total = 0, dot = 0;
-            foreach (string s in items) total += Gfx.TW(s, font) + pad * 2 + gap + (s == "All" ? 0 : dot);
+            foreach (string s in items) total += Gfx.TW(L.T(s), font) + pad * 2 + gap + (s == "All" ? 0 : dot);
             if (total > Width) pad = Math.Max(7 * sc, pad - (total - Width) / (items.Length * 2f));
             float x = 0;
             foreach (string s in items)
             {
-                float w = Gfx.TW(s, font) + pad * 2 + (s == "All" ? 0 : dot);
+                float w = Gfx.TW(L.T(s), font) + pad * 2 + (s == "All" ? 0 : dot);
                 boxes.Add(new RectangleF(x, 1, w, Height - 2));
                 x += w + gap;
             }
         }
 
         int At(Point p) { for (int i = 0; i < boxes.Count; i++) if (boxes[i].Contains(p)) return i; return -1; }
+
+        protected override bool IsInputKey(Keys k) { return k == Keys.Left || k == Keys.Right || base.IsInputKey(k); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            int d = e.KeyCode == Keys.Left ? -1 : e.KeyCode == Keys.Right ? 1 : 0;
+            if (d != 0)
+            {
+                int n = Math.Max(0, Math.Min(items.Length - 1, sel + d));
+                if (n != sel) { sel = n; Invalidate(); if (Changed != null) Changed(this, EventArgs.Empty); }
+                e.Handled = true; return;
+            }
+            base.OnKeyDown(e);
+        }
+        protected override void OnKeyActivate() { }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
@@ -870,7 +953,7 @@ namespace StayBar
                     using (GraphicsPath p = Gfx.Squircle(r, r.Height / 2f))
                     using (var b = new SolidBrush(Color.FromArgb(22, 255, 255, 255))) g.FillPath(b, p);
                 RectangleF tr = r;
-                Gfx.TextIn(g, items[i], font, i == sel ? Color.FromArgb(22, 24, 30) : i == over ? Theme.Text : Theme.SubText, tr, Theme.Center);
+                Gfx.TextIn(g, L.T(items[i]), font, i == sel ? Color.FromArgb(22, 24, 30) : i == over ? Theme.Text : Theme.SubText, tr, Theme.Center);
             }
         }
     }
@@ -912,6 +995,10 @@ namespace StayBar
             base.OnMouseDoubleClick(e);
             if (W != null && e.Button == MouseButtons.Left && !RectangleF.Inflate(badge, S(3), S(3)).Contains(e.Location)) owner.Toggle(W);
         }
+
+        protected override bool Focusable { get { return W != null; } }
+        protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); if (W != null) owner.Select(W); }
+        protected override void OnKeyActivate() { if (W != null) owner.Toggle(W); }
 
         // The widget drawn once into a bitmap: shown as is, and flipped and faded for the reflection.
         Bitmap Art(int w, int h)
@@ -997,6 +1084,7 @@ namespace StayBar
     // A category title on the shelf, with how many widgets it holds.
     class GalleryHeading : SmoothControl
     {
+        protected override bool Focusable { get { return false; } }
         readonly string text; readonly int count; readonly float sc;
         public GalleryHeading(string text, int count, float sc) { this.text = text; this.count = count; this.sc = sc; Cursor = Cursors.Default; }
         protected override void OnMouseEnter(EventArgs e) { }
@@ -1010,8 +1098,9 @@ namespace StayBar
             using (var c = new Font(Faces.Text, Gfx.Px(12f * sc), GraphicsUnit.Pixel))
             {
                 float x = 4 * sc, y = y0 + (d - 20 * sc) / 2f;
-                Gfx.Text(g, text, f, Theme.Text, x, y);
-                Gfx.Text(g, count.ToString(), c, Color.FromArgb(130, Theme.SubText), x + Gfx.TW(text, f) + 8 * sc, y + 2 * sc);
+                string shown = L.T(text);
+                Gfx.Text(g, shown, f, Theme.Text, x, y);
+                Gfx.Text(g, count.ToString(), c, Color.FromArgb(130, Theme.SubText), x + Gfx.TW(shown, f) + 8 * sc, y + 2 * sc);
             }
         }
     }
@@ -1020,6 +1109,7 @@ namespace StayBar
     // then its name and what it does, its sizes, every style drawn live, and one button to add or remove it.
     class GalleryInspector : SmoothControl
     {
+        protected override bool Focusable { get { return false; } }
         readonly GalleryForm owner; readonly float sc;
         readonly Font name, body, label, small, button;
         readonly List<KeyValuePair<RectangleF, Action>> hits = new List<KeyValuePair<RectangleF, Action>>();
@@ -1103,7 +1193,7 @@ namespace StayBar
             float y = stage.Bottom + S(18);
             Gfx.Text(g, w.Name, name, Theme.Text, x, y);
             y += S(30);
-            string status = (!avail ? "Not available on this PC" : on ? "On your bar" : "Not on your bar") + ", in " + w.Category;
+            string status = L.T(!avail ? "Not available on this PC" : on ? "On your bar" : "Not on your bar") + ", " + L.T(w.Category);
             if (on && avail) using (var b = new SolidBrush(Gfx.Good)) g.FillEllipse(b, x, y + S(5), S(7), S(7));
             Gfx.Text(g, status, small, on && avail ? Theme.Text : Theme.SubText, x + (on && avail ? S(13) : 0), y);
             y += S(24);
@@ -1122,10 +1212,10 @@ namespace StayBar
 
             if (w.Sizable && avail)
             {
-                Gfx.Text(g, "Size", label, Theme.Text, x, y);
+                Gfx.Text(g, L.T("Size"), label, Theme.Text, x, y);
                 y += S(24);
                 string cur = w.SizeOpt;
-                string[] ids = { "s", "m", "l" }, names = { "Small", "Medium", "Large" };
+                string[] ids = { "s", "m", "l" }, names = { L.T("Small"), L.T("Medium"), L.T("Large") };
                 var track = new RectangleF(x, y, cw, S(34));
                 using (GraphicsPath p = Gfx.Squircle(track, S(11))) using (var b = new SolidBrush(Color.FromArgb(60, 0, 0, 0))) g.FillPath(b, p);
                 float sw = track.Width / 3f;
@@ -1145,8 +1235,8 @@ namespace StayBar
             string[] styles = w.Styles;
             if (styles != null && styles.Length > 1 && avail)
             {
-                Gfx.Text(g, "Style", label, Theme.Text, x, y);
-                Gfx.Text(g, styles.Length + " looks", small, Color.FromArgb(130, Theme.SubText), x + Gfx.TW("Style", label) + S(8), y + S(1));
+                Gfx.Text(g, L.T("Style"), label, Theme.Text, x, y);
+                Gfx.Text(g, styles.Length + " " + L.T("looks"), small, Color.FromArgb(130, Theme.SubText), x + Gfx.TW(L.T("Style"), label) + S(8), y + S(1));
                 y += S(24);
                 int cols = 2, rows = (styles.Length + cols - 1) / cols;
                 float gap = S(8), cellW = (cw - gap) / cols;
@@ -1187,7 +1277,7 @@ namespace StayBar
                 using (var lb = new LinearGradientBrush(new RectangleF(btn.X, btn.Y - 1, btn.Width, btn.Height + 2), Color.FromArgb(70, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
                 using (var pen = new Pen(lb, 1f)) g.DrawPath(pen, p);
             }
-            string text = !avail ? "Not available on this PC" : on ? "Remove from bar" : "Add to bar";
+            string text = L.T(!avail ? "Not available on this PC" : on ? "Remove from bar" : "Add to bar");
             Color ink = !avail ? Theme.SubText : on ? Theme.Text : Gfx.On(Config.Accent);
             float textW = Gfx.TW(text, button), icon = S(15);
             float tx = btn.X + (btn.Width - textW - (avail ? icon + S(8) : 0)) / 2f;
@@ -1210,6 +1300,7 @@ namespace StayBar
     // Your bar, as it is right now, along the bottom of the gallery.
     class GalleryBarStrip : SmoothControl
     {
+        protected override bool Focusable { get { return false; } }
         readonly GalleryForm owner; readonly float sc;
         readonly Font label;
         Bitmap shot;
@@ -1240,7 +1331,7 @@ namespace StayBar
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = Prep(e);
-            Gfx.Text(g, "Your bar", label, Theme.Text, 0, 0);
+            Gfx.Text(g, L.T("Your bar"), label, Theme.Text, 0, 0);
             if (shot == null) return;
             var area = new RectangleF(0, 22 * sc, Width, Height - 22 * sc);
             float k = Math.Min(area.Width / shot.Width, area.Height / shot.Height);
@@ -1266,6 +1357,7 @@ namespace StayBar
     // ------------------------------------------------------------------
     class LayoutBoard : SmoothControl
     {
+        protected override bool Focusable { get { return false; } }
         readonly float sc;
         readonly Font font, caption, glyphFont;
         public Action<string, Action> Change;   // (what changed, the change): the page records undo, applies, rebuilds
@@ -1663,7 +1755,7 @@ namespace StayBar
     class SearchField : Control
     {
         public readonly TextBox Box;
-        public string Cue = "Search widgets";
+        public string Cue = L.T("Search widgets");
         readonly float sc;
 
         public SearchField(float sc)

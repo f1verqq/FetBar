@@ -109,13 +109,13 @@ namespace StayBar
                 using (var b = new SolidBrush(i == Step ? Accent : Color.FromArgb(70, Ink))) g.FillEllipse(b, pad + i * S(16) + (S(8) - d) / 2f, S(26) + (S(8) - d) / 2f, d, d);
             }
             var skip = new RectangleF(s.Width - pad - S(60), S(16), S(60), S(28));
-            Gfx.TextIn(g, Step < 2 ? "Skip" : "", small, skip.Contains(Mouse) ? Ink : Dim, skip, Gfx.Right);
+            Gfx.TextIn(g, Step < 2 ? L.T("Skip") : "", small, skip.Contains(Mouse) ? Ink : Dim, skip, Gfx.Right);
             if (Step < 2) hits.Add(new KeyValuePair<RectangleF, Action>(skip, Finish));
 
             float y = S(50);
             if (Step == 0)
             {
-                Gfx.Text(g, "Pick a look", hero, Ink, pad, y);
+                Gfx.Text(g, L.T("Pick a look"), hero, Ink, pad, y);
                 Gfx.Text(g, "You can change it any time in Settings › Look.", text, Dim, pad, y + S(38));
                 float cw = (s.Width - pad * 2 - S(16) * 2) / 3f, top = y + S(84);
                 for (int i = 0; i < Looks.Length; i++)
@@ -132,7 +132,7 @@ namespace StayBar
             }
             else if (Step == 1)
             {
-                Gfx.Text(g, "Pick a layout", hero, Ink, pad, y);
+                Gfx.Text(g, L.T("Pick a layout"), hero, Ink, pad, y);
                 Gfx.Text(g, "What's on the bar. You can add, move and remove things later.", text, Dim, pad, y + S(38));
                 float cw = (s.Width - pad * 2 - S(16) * 2) / 3f, top = y + S(84);
                 for (int i = 0; i < Presets.Length; i++)
@@ -159,7 +159,7 @@ namespace StayBar
             }
             else
             {
-                Gfx.Text(g, "You're all set", hero, Ink, pad, y);
+                Gfx.Text(g, L.T("You're all set"), hero, Ink, pad, y);
                 Gfx.Text(g, "Three things worth knowing:", text, Dim, pad, y + S(38));
                 string[][] tips =
                 {
@@ -183,8 +183,8 @@ namespace StayBar
 
             // Back / Next
             float by = s.Height - S(68);
-            if (Step > 0) PillButton(g, new RectangleF(pad, by, S(110), S(40)), "Back", false, delegate { Step--; Invalidate(); });
-            PillButton(g, new RectangleF(s.Width - pad - S(140), by, S(140), S(40)), Step < 2 ? "Next" : "Start using it", true, delegate
+            if (Step > 0) PillButton(g, new RectangleF(pad, by, S(110), S(40)), L.T("Back"), false, delegate { Step--; Invalidate(); });
+            PillButton(g, new RectangleF(s.Width - pad - S(140), by, S(140), S(40)), L.T(Step < 2 ? "Next" : "Start using it"), true, delegate
             {
                 if (Step < 2) { Step++; Invalidate(); }
                 else Finish();

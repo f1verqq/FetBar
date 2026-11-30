@@ -461,6 +461,27 @@ namespace StayBar
             timed("brightness", Brightness.Read);
             timed("media", Media.Poll);
             timed("recycle", Recycle.Poll);
+            // jump lists of the apps that have a window open: how many items each one has (no names: privacy)
+            step("jumplists", () =>
+            {
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (System.Diagnostics.Process pr in System.Diagnostics.Process.GetProcesses())
+                {
+                    try
+                    {
+                        if (pr.MainWindowHandle == IntPtr.Zero) continue;
+                        string exe = pr.MainModule.FileName;
+                        if (!seen.Add(exe)) continue;
+                        string aumid = Win.WindowAumid(pr.MainWindowHandle);
+                        var ids = new List<string>();
+                        if (!string.IsNullOrEmpty(aumid)) ids.Add(aumid);
+                        ids.AddRange(JumpList.ImplicitIds(exe));
+                        int n = JumpList.For(ids, 8).Count;
+                        sb.AppendLine(string.Format("    {0,-28} {1,-6} {2} items", System.IO.Path.GetFileName(exe), string.IsNullOrEmpty(aumid) ? "path" : "aumid", n));
+                    }
+                    catch { }
+                }
+            });
             step("netstats", () => { foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()) try { ni.GetIPStatistics(); } catch { } });
             step("proctop", () => { ProcTop.Sample(); System.Threading.Thread.Sleep(1000); ProcTop.Sample(); });
             step("diskio", () => { DiskIo.Sample(); System.Threading.Thread.Sleep(1000); DiskIo.Sample(); });

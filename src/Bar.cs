@@ -3481,7 +3481,7 @@ namespace StayBar
         // A menu row with a small icon from Icons (the glass menu draws it from Tag).
         public static ToolStripMenuItem Item(ContextMenuStrip m, string text, string icon, Action onClick)
         {
-            var it = new ToolStripMenuItem(text);
+            var it = new ToolStripMenuItem(L.T(text));
             it.Padding = new Padding(6, 4, 6, 4);
             it.Tag = icon;
             it.Click += delegate { onClick(); };
@@ -3491,7 +3491,7 @@ namespace StayBar
 
         static ToolStripMenuItem SubItem(ToolStripMenuItem parent, string text, string icon, Action onClick)
         {
-            var it = new ToolStripMenuItem(text);
+            var it = new ToolStripMenuItem(L.T(text));
             it.Tag = icon;
             it.Click += delegate { onClick(); };
             parent.DropDownItems.Add(it);
@@ -3500,7 +3500,7 @@ namespace StayBar
 
         static void Label(ContextMenuStrip m, string text)
         {
-            var it = new ToolStripMenuItem(text);
+            var it = new ToolStripMenuItem(L.T(text));
             it.Enabled = false;
             it.Font = new Font(Faces.Small, 8.5f);
             m.Items.Add(it);
@@ -3540,7 +3540,7 @@ namespace StayBar
         // "More": a submenu holding the given items (trimmed of stray separators).
         static ToolStripMenuItem MoreItem(List<ToolStripItem> items, bool checks)
         {
-            var more = new ToolStripMenuItem("More options");
+            var more = new ToolStripMenuItem(L.T("More options"));
             more.Padding = new Padding(6, 4, 6, 4);
             more.Tag = "sliders";
             var dd = (ToolStripDropDownMenu)more.DropDown;
@@ -3644,17 +3644,32 @@ namespace StayBar
                 ShowMenu(m, p);
                 return;
             }
-            // jump list: recent files + a few useful tasks
-            List<string[]> recent = Recent.For(g.ExePath, 7);
-            if (recent.Count > 0)
+            // jump list: the app's own recent and frequent items (as on the Windows taskbar); apps without one get
+            // recent files guessed from what they open
+            List<JumpList.Entry> jump = JumpList.For(AppIdsOf(g), 8);
+            if (jump.Count > 0)
             {
-                Label(m, "Recent files");
-                foreach (string[] r in recent)
+                Label(m, "Recent");
+                foreach (JumpList.Entry j in jump)
                 {
-                    string lnk = r[1];
-                    Item(m, "    " + Win.ShortTitle(r[0], 48).Replace("&", "&&"), () => Win.Launch(lnk));
+                    JumpList.Entry jj = j;
+                    Item(m, "    " + Win.ShortTitle(j.Name ?? "", 48).Replace("&", "&&"), () => OpenJumpItem(g, jj));
                 }
                 m.Items.Add(new ToolStripSeparator());
+            }
+            else
+            {
+                List<string[]> recent = Recent.For(g.ExePath, 7);
+                if (recent.Count > 0)
+                {
+                    Label(m, "Recent files");
+                    foreach (string[] r in recent)
+                    {
+                        string lnk = r[1];
+                        Item(m, "    " + Win.ShortTitle(r[0], 48).Replace("&", "&&"), () => Win.Launch(lnk));
+                    }
+                    m.Items.Add(new ToolStripSeparator());
+                }
             }
             string exeName = g.ExePath == null ? "" : Path.GetFileName(g.ExePath).ToLowerInvariant();
             string privateArg = exeName == "chrome.exe" || exeName == "brave.exe" ? "--incognito" : exeName == "msedge.exe" ? "-inprivate" : exeName == "firefox.exe" ? "-private-window" : null;
@@ -3683,7 +3698,7 @@ namespace StayBar
                 openItem = Item(m, g.Windows.Count > 0 ? "Open a new window" : "Open " + g.Name.Replace("&", "&&"), g.Windows.Count > 0 ? "plus" : "open", () => LaunchNew(g));
             if (g.Pinned) pinItem = Item(m, g.Parent != null ? "Take out of the folder" : "Unpin from the bar", "pin", () => Unpin(g.Of ?? g));
             else if (!string.IsNullOrEmpty(g.LaunchPath)) pinItem = Item(m, "Pin to the bar", "pin", () => Pin(g.Of ?? g));
-            var look = new ToolStripMenuItem("Name and icon");
+            var look = new ToolStripMenuItem(L.T("Name and icon"));
             look.Tag = "pencil";
             look.DropDown.BackColor = Config.P.MenuBack;
             foreach (var pair in new[] { new KeyValuePair<string, Action>("Rename…", () => RenameApp(g)),
@@ -3734,7 +3749,7 @@ namespace StayBar
             // three groups: the bar itself / StayBar's settings / quitting
             m.Items.Add(new ToolStripSeparator());
             Item(m, "Settings", "gear", () => OpenSettings(null));
-            var more = new ToolStripMenuItem("More options");
+            var more = new ToolStripMenuItem(L.T("More options"));
             more.Tag = "sliders";
             var themes = SubItem(more, "Theme", "palette", () => { });
             foreach (Palette pal in Palette.All)
@@ -3767,14 +3782,14 @@ namespace StayBar
                 prof.DropDownItems.Add(it);
             }
             if (prof.DropDownItems.Count > 0) prof.DropDownItems.Add(new ToolStripSeparator());
-            var saveAs = new ToolStripMenuItem("Save this bar as a profile…");
+            var saveAs = new ToolStripMenuItem(L.T("Save this bar as a profile…"));
             saveAs.Click += delegate
             {
                 string n = InputBox.Ask("Save profile", "Profile name:", cur.Length > 0 ? cur : "My profile", U.Scale);
                 if (!string.IsNullOrWhiteSpace(n)) { Profiles.SaveAs(n); ShowToast("Saved the profile " + Profiles.Clean(n), "Switch with Win+Alt+P or from this menu."); }
             };
             prof.DropDownItems.Add(saveAs);
-            var manage = new ToolStripMenuItem("Manage profiles…");
+            var manage = new ToolStripMenuItem(L.T("Manage profiles…"));
             manage.Click += delegate { OpenSettings("Profiles"); };
             prof.DropDownItems.Add(manage);
             more.DropDownItems.Add(new ToolStripSeparator());
@@ -3792,6 +3807,29 @@ namespace StayBar
             m.Items.Add(new ToolStripSeparator());
             Item(m, "Quit StayBar", "power", Quit);
             return m;
+        }
+
+        // The IDs Windows may keep this app's jump list under: its own AppUserModelID (from the group, a window
+        // or the pinned shortcut), then the exe path for apps that never set one.
+        static IEnumerable<string> AppIdsOf(AppGroup g)
+        {
+            var ids = new List<string>();
+            foreach (string k in g.Keys) if (k.StartsWith("aumid:", StringComparison.OrdinalIgnoreCase)) ids.Add(k.Substring(6));
+            foreach (IntPtr w in g.Windows.Take(3)) { string a = Win.WindowAumid(w); if (!string.IsNullOrEmpty(a)) ids.Add(a); }
+            if (!string.IsNullOrEmpty(g.LaunchPath) && g.LaunchPath.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) { string a = Win.FileAumid(g.LaunchPath); if (!string.IsNullOrEmpty(a)) ids.Add(a); }
+            ids.AddRange(JumpList.ImplicitIds(g.ExePath));
+            return ids.Distinct(StringComparer.OrdinalIgnoreCase);
+        }
+
+        // A jump list item opens in its own app (a document in Word, a folder in Explorer), like the taskbar does.
+        void OpenJumpItem(AppGroup g, JumpList.Entry e)
+        {
+            bool shortcut = !string.IsNullOrEmpty(e.Args) || (e.Path ?? "").EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+            bool explorer = g.ExePath != null && Path.GetFileName(g.ExePath).Equals("explorer.exe", StringComparison.OrdinalIgnoreCase);
+            if (shortcut) Win.Launch(e.Path, e.Args);
+            else if (!explorer && !string.IsNullOrEmpty(g.ExePath) && File.Exists(e.Path)) Win.Launch(g.ExePath, "\"" + e.Path + "\"");
+            else Win.Launch(e.Path);
+            StartBounce(g.Parent ?? g);
         }
 
         public void EditPins() { try { Process.Start("notepad.exe", "\"" + PinsFile + "\""); } catch { } }

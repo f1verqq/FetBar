@@ -1,0 +1,498 @@
+# StayBar ca: English<TAB>translation, one per line. Missing lines fall back to English.
+A bar on each screen	Una barra a cada pantalla
+Apps	Aplicacions
+Behavior	Comportament
+General	General
+Profiles & automation	Perfils i automatització
+Saved bars you can switch between, and changes that happen by themselves	Barres desades entre les quals pots canviar, i canvis que passen sols
+Screens	Pantalles
+Startup, performance, backup and reset	Inici, rendiment, còpia de seguretat i restablir
+Theme, style, size and where the bar sits	Tema, estil, mida i on és la barra
+What's on the bar, and where	Què hi ha a la barra, i on
+When the bar hides, what pointing at things does, and shortcuts	Quan s'amaga la barra, què fa assenyalar coses, i dreceres
+Widgets	Ginys
+Your pinned apps and the apps you have open	Les aplicacions ancorades i les que tens obertes
+Add a rule	Afegir una regla
+Apps on the bar	Aplicacions a la barra
+Automation	Automatització
+Backup and reset	Còpia de seguretat i restablir
+Bars	Barres
+Click	Clic
+Clipboard history	Historial del porta-retalls
+Color	Color
+Focus timer	Temporitzador de concentració
+Glass	Vidre
+Hiding	Amagar
+Hiding, in detail	Amagar, en detall
+How it's arranged	Com està ordenada
+Keyboard shortcuts	Dreceres de teclat
+Look	Aspecte
+More than one screen	Més d'una pantalla
+Movement	Moviment
+On the bar	A la barra
+On your bar	A la teva barra
+Performance	Rendiment
+Pointing at things	En assenyalar coses
+Profile files	Fitxers de perfil
+Renamed apps and custom icons	Aplicacions reanomenades i icones pròpies
+Shape and place	Forma i lloc
+Size and place, in detail	Mida i lloc, en detall
+Startup	Inici
+StayBar	StayBar
+Weather	Temps
+Your screens	Les teves pantalles
+24-hour time	Format de 24 hores
+A bar on this screen	Una barra en aquesta pantalla
+Alt+Space to search	Alt+Espai per cercar
+Animations	Animacions
+Arrange the bar	Ordenar la barra
+Bar height	Alçada de la barra
+Break time	Temps de descans
+City	Ciutat
+Clock	Rellotge
+Corner shows the desktop	La cantonada mostra l'escriptori
+Do this	Fer això
+Edit its bar	Editar la seva barra
+Edit the bar	Editar la barra
+Fade the bar when I'm not using it	Atenuar la barra quan no la faig servir
+Fahrenheit	Fahrenheit
+Floating or at the edge	Flotant o a la vora
+Focus time	Temps de concentració
+Gap to the screen edge	Espai fins a la vora de la pantalla
+Glass quality	Qualitat del vidre
+Glass tint	To del vidre
+Group windows of the same app	Agrupar finestres de la mateixa aplicació
+Hidden apps	Aplicacions amagades
+Hide the bar	Amagar la barra
+Highlight color	Color de ressalt
+How faded	Quant s'atenua
+Icon size	Mida de les icones
+Import a profile	Importar un perfil
+Inner padding	Marge interior
+Keep a clipboard history	Desar un historial del porta-retalls
+Keep it after a restart	Conservar-lo després de reiniciar
+Keep space for the bar	Reservar espai per a la barra
+Language	Idioma
+Line up a narrow bar	Alinear una barra estreta
+Load settings from a file	Carregar la configuració d'un fitxer
+Make apps that need you glow	Fer brillar les aplicacions que et necessiten
+Make icons grow under the mouse	Ampliar les icones sota el ratolí
+Nudge sideways	Desplaçar a un costat
+Only this screen's windows	Només les finestres d'aquesta pantalla
+Performance mode	Mode de rendiment
+Pick a color	Tria un color
+Pinned apps	Aplicacions ancorades
+Position	Posició
+Put the apps in the middle	Posar les aplicacions al centre
+Recycle Bin at the end of the dock	Paperera al final del dock
+Reset everything	Restablir-ho tot
+Rounded corners	Cantonades arrodonides
+Save my settings to a file	Desar la configuració en un fitxer
+Save this bar as a profile	Desar aquesta barra com a perfil
+See through the bar	Veure a través de la barra
+Show a bar on	Mostrar una barra a
+Show app names	Mostrar el nom de les aplicacions
+Show its name	Mostrar el seu nom
+Show seconds	Mostrar els segons
+Show the date	Mostrar la data
+Show the welcome again	Tornar a mostrar la benvinguda
+Show window previews	Mostrar previsualitzacions de finestres
+Size	Mida
+Space between items	Espai entre elements
+Stack with	Apilar amb
+Start StayBar with Windows	Iniciar StayBar amb Windows
+Style	Estil
+Wait before hiding	Esperar abans d'amagar
+Wait before showing	Esperar abans de mostrar
+What to open	Què obrir
+What's on it	Què hi ha
+When	Quan
+When I click it	Quan hi faig clic
+Where profiles are kept	On es desen els perfils
+Where StayBar keeps its files	On desa StayBar els seus fitxers
+Which apps to show	Quines aplicacions mostrar
+Width	Amplada
+Width in percent	Amplada en percentatge
+Width in pixels	Amplada en píxels
+Win key shows a hidden bar	La tecla Win mostra una barra amagada
+Win+1 to Win+9	Win+1 a Win+9
+Win+Alt+E and Win+Alt+P	Win+Alt+E i Win+Alt+P
+World clocks	Rellotges del món
+0 follows the icon size	0 segueix la mida de les icones
+0 makes square corners	0 fa cantonades rectes
+A .txt file someone exported from StayBar	Un fitxer .txt que algú va exportar des de StayBar
+A bar across the whole screen, or a dock that fits around its icons	Una barra a tota l'amplada de la pantalla, o un dock que s'ajusta a les seves icones
+A copy of every setting, to keep or to move to another PC	Una còpia de cada opció, per guardar-la o portar-la a un altre PC
+A name next to each icon (the window's title, or the app's name)	Un nom al costat de cada icona (el títol de la finestra o el nom de l'aplicació)
+A program, a folder, a web address or a command	Un programa, una carpeta, una adreça web o una ordre
+A smooth magnifying wave, like a Mac dock	Una suau ona d'ampliació, com al dock d'un Mac
+After this many seconds without the mouse on it. 0 never fades	Després d'aquests segons sense el ratolí a sobre. 0 no atenua mai
+Apps you chose not to show on the bar	Aplicacions que vas triar no mostrar a la barra
+Behind games: only behind fullscreen games and videos. When covered: while a window touches the bar. Until I point at it: it slides away and comes back when the mouse touches the screen edge	Darrere dels jocs: només darrere de jocs i vídeos a pantalla completa. En cobrir-se: mentre una finestra toca la barra. Fins que l'assenyali: s'aparta i torna quan el ratolí toca la vora de la pantalla
+Closes the bar and brings back the Windows taskbar	Tanca la barra i torna la barra de tasques de Windows
+Closes the bar and opens it again	Tanca la barra i la torna a obrir
+Drag items between the left, middle and right of the bar	Arrossega elements entre l'esquerra, el centre i la dreta de la barra
+Drag things around, resize spaces and stack widgets right on the bar (Win+Alt+E)	Arrossega coses, canvia la mida dels espais i apila ginys a la mateixa barra (Win+Alt+E)
+Drag things in, out and around on that screen	Arrossega coses dins, fora i pertot en aquella pantalla
+Each one has its own settings	Cadascun té la seva configuració
+Each profile is a plain text file you can open and edit	Cada perfil és un fitxer de text que pots obrir i editar
+Edit the bar, and switch to the next profile (Win+Alt+1 to 4 picks one)	Editar la barra i passar al perfil següent (Win+Alt+1 a 4 en tria un)
+English only for now	De moment només en anglès
+Find apps, open windows and settings, or do quick math	Cerca aplicacions, finestres obertes i opcions, o fes càlculs ràpids
+Fine-tune the size of everything on the bar	Ajusta la mida de tot el que hi ha a la barra
+Fit: just wide enough for what's on it. Automatic: full for the bar, fit for the dock	Ajustada: el just per al que conté. Automàtic: completa per a la barra, ajustada per al dock
+Floating leaves a small gap around the bar. Automatic: the dock floats, the full-width bar sits at the edge	Flotant deixa un petit espai al voltant de la barra. Automàtic: el dock flota, la barra completa queda a la vora
+High bends the light at the edges like real glass. Standard is lighter on the PC. Automatic follows the performance mode	Alta corba la llum a les vores com un vidre real. Estàndard consumeix menys. Automàtic segueix el mode de rendiment
+How dark the glass is. Lower is clearer	Com de fosc és el vidre. Menys és més clar
+How long one focus session lasts	Quant dura una sessió de concentració
+How long the bar waits before it slides away	Quant espera la barra abans d'apartar-se
+How long the break after it lasts	Quant dura el descans després
+How long the mouse rests at the screen edge before the bar comes back	Quant ha de reposar el ratolí a la vora abans que torni la barra
+How see-through the bar gets when it fades	Com de transparent queda la barra quan s'atenua
+It comes back by itself after a restart	Torna sola després de reiniciar
+Its own: edit that bar (right-click it, then Edit the bar) and the changes stay on that screen	Pròpia: edita aquella barra (clic dret a sobre i després Editar la barra) i els canvis es queden en aquella pantalla
+Leave it empty to use	Deixa-ho buit per fer servir
+Like Windows 11. Widgets stay at the sides	Com a Windows 11. Els ginys es queden als costats
+Liquid Glass, Frosted, Aurora, Matte, Midnight, Light or Ember	Liquid Glass, Frosted, Aurora, Matte, Midnight, Light o Ember
+Moves the bar left or right	Mou la barra a l'esquerra o a la dreta
+Never gives every window its own icon	Mai dona a cada finestra la seva icona
+Off keeps the history in memory only	Desactivat desa l'historial només a la memòria
+Off shows 1:30 PM instead of 13:30	Desactivat mostra 1:30 PM en lloc de 13:30
+Off shows Celsius	Desactivat mostra Celsius
+On: full-screen windows stop above the bar. Off: windows can go under it. Hiding modes never keep space	Activat: les finestres maximitzades s'aturen damunt la barra. Desactivat: les finestres poden passar-hi per sota. Els modes d'amagar mai no reserven espai
+Only for the floating dock: a thin line and the Recycle Bin close it off, like on a Mac	Només per al dock flotant: una línia fina i la Paperera el tanquen, com en un Mac
+Only open ones hides pinned apps until you start them	Només les obertes amaga les aplicacions ancorades fins que les obres
+Open or switch to the first to ninth app on the bar. Add Shift for a new window	Obre o canvia a la primera a novena aplicació de la barra. Afegeix Maj per a una finestra nova
+Pick from every widget, with a live preview. To move one, drag it on the bar; drag it off the bar to remove it	Tria entre tots els ginys, amb previsualització en directe. Per moure'n un, arrossega'l a la barra; arrossega'l fora per treure'l
+Point at an open app to see small pictures of its windows	Assenyala una aplicació oberta per veure miniatures de les seves finestres
+Profiles:	Perfils:
+Puts every setting back to how StayBar comes. Your pinned apps stay	Torna cada opció a com ve StayBar. Les aplicacions ancorades es queden
+Remembers text you copy. Passwords from password managers are left out	Recorda el text que copies. Les contrasenyes dels gestors de contrasenyes no es desen
+Replaces your settings with the ones in the file	Substitueix la teva configuració per la del fitxer
+Rest the mouse in the bottom-right corner of the screen, like Win+D	Deixa el ratolí a la cantonada inferior dreta de la pantalla, com Win+D
+Right-click an app on the bar to pin it. Drag to reorder; drop one on another to make a folder	Fes clic dret en una aplicació de la barra per ancorar-la. Arrossega per reordenar; deixa'n caure una sobre una altra per fer una carpeta
+See what's running on this PC	Mira què s'està executant en aquest PC
+Settings, pinned apps, notes and screen time	Configuració, aplicacions ancorades, notes i temps de pantalla
+Show the wallpaper, blurred, behind the bar. Off: a solid bar	Mostra el fons de pantalla, difuminat, darrere la barra. Desactivat: una barra sòlida
+Small shows just the essentials; large adds detail	Petita mostra l'essencial; gran hi afegeix detall
+Space above and below the items, and around the dock	Espai a sobre i a sota dels elements, i al voltant del dock
+The color of things that are on or selected	El color del que està activat o seleccionat
+The small caption above the value	El petit text damunt del valor
+The three short steps from the first start: a look, a layout and a few tips	Els tres passos curts del primer inici: un aspecte, una distribució i uns consells
+Things slide, spring and fade. Off makes every change instant	Les coses llisquen, reboten i s'esvaeixen. Desactivat fa cada canvi instantani
+Times look like 23:00-07:00. An app is its file name, like discord.exe	Les hores s'escriuen com 23:00-07:00. Una aplicació és el seu nom de fitxer, com discord.exe
+Two small widgets share one spot, one above the other	Dos ginys petits comparteixen un lloc, l'un sobre l'altre
+Type a name. Using a name that exists updates that profile	Escriu un nom. Fer servir un nom que ja existeix actualitza aquell perfil
+Up to three cities, each with its time zone	Fins a tres ciutats, cadascuna amb la seva zona horària
+Used when the width is Percent	S'utilitza quan l'amplada és Percentatge
+Used when the width is Pixels	S'utilitza quan l'amplada és Píxels
+Usual does what the widget normally does. A command runs in the background	Normal fa el que el giny fa sempre. Una ordre s'executa en segon pla
+When an app flashes for attention (a new message, a finished download)	Quan una aplicació parpelleja demanant atenció (un missatge nou, una baixada acabada)
+When the bar floats	Quan la barra flota
+When the bar is hidden, pressing Win shows it for a moment	Amb la barra amagada, prémer Win la mostra un moment
+Where a bar narrower than the screen sits	On es col·loca una barra més estreta que la pantalla
+Which edge of the screen the bar sits on	A quina vora de la pantalla és la barra
+With a bar on each screen, every bar shows the windows on its own screen	Amb una barra a cada pantalla, cada barra mostra les finestres de la seva pantalla
+With more than one screen connected	Amb més d'una pantalla connectada
+You can add it back from Add widgets	El pots tornar a afegir des d'Afegir ginys
+Clicking it runs the command again, unless you set a click action above.	En fer-hi clic es torna a executar l'ordre, tret que posis una acció de clic a dalt.
+Drag to arrange. Click a widget for its settings; point at one and press × to take it off the bar.	Arrossega per ordenar. Fes clic en un giny per a la seva configuració; assenyala'n un i prem × per treure'l de la barra.
+Low energy uses simpler glass, fewer animations and slower updates, so the bar needs well under half the processor time.	Baix consum fa servir un vidre més senzill, menys animacions i actualitzacions més lentes, i així la barra necessita força menys de la meitat del processador.
+None yet. Right-click an app on the bar, then More options › Name and icon.	Encara cap. Fes clic dret en una aplicació de la barra i després Més opcions › Nom i icona.
+Nothing hidden. To hide an app: right-click it on the bar, then More options › Name and icon.	Res amagat. Per amagar una aplicació: clic dret a la barra i després Més opcions › Nom i icona.
+The clocks of this widget are set on the Widgets page (World clocks).	Els rellotges d'aquest giny es configuren a la pàgina Ginys (Rellotges del món).
+This tile shows	Aquesta rajola mostra
+Your timetable is a text file, one class per line, like "Mon,Wed 08:30-09:25 Maths | Room 12". Calendar events from a Calendar events widget show up here too.	El teu horari és un fitxer de text, una classe per línia, com "Mon,Wed 08:30-09:25 Mates | Aula 12". Els esdeveniments d'un giny d'Esdeveniments del calendari també apareixen aquí.
+Always	Sempre
+At the edge	A la vora
+Automatic	Automàtic
+Balanced	Equilibrat
+Behind games	Darrere dels jocs
+Bottom	A baix
+Every screen	Totes les pantalles
+Fit	Ajustada
+Floating	Flotant
+Floating dock	Dock flotant
+From my wallpaper	Del meu fons de pantalla
+Full	Completa
+Full-width bar	Barra completa
+High	Alta
+Its own	Pròpia
+Large	Gran
+Left	Esquerra
+Low energy	Baix consum
+Main screen	Pantalla principal
+Medium	Mitjana
+Middle	Centre
+My pick	La meva tria
+Never	Mai
+Off	Desactivat
+Only open ones	Només les obertes
+Percent	Percentatge
+Pinned and open	Ancorades i obertes
+Pixels	Píxels
+Right	Dreta
+Same as main	Igual que la principal
+Same as the main screen	Igual que la pantalla principal
+Screens I pick	Les que triï
+Small	Petita
+Standard	Estàndard
+Top	A dalt
+Until I point at it	Fins que l'assenyali
+When covered	En cobrir-se
+When it's full	Quan és plena
+Windows color	Color de Windows
+Add	Afegir
+Add the rule	Afegir la regla
+Edit	Editar
+Edit the list	Editar la llista
+Import…	Importar…
+Load…	Carregar…
+Quit	Sortir
+Remove	Treure
+Reset this page	Restablir aquesta pàgina
+Reset…	Restablir…
+Restart	Reiniciar
+Save…	Desar…
+Show	Mostrar
+Show it again	Tornar-la a mostrar
+Split the stack	Separar la pila
+Timetable	Horari
+Undo	Desfer
++   Add widgets	+   Afegir ginys
+Browse	Navega
+Save	Desar
+Show me	Mostra-m'ho
+Stack	Apilar
+24-hour clock	Rellotge de 24 hores
+A space that pushes things apart	Un espai que separa les coses
+A thin line between groups	Una línia fina entre grups
+A widget (opens the gallery)	Un giny (obre la galeria)
+Add another one	Afegir-ne un altre
+Add widgets	Afegir ginys
+Change city…	Canviar de ciutat…
+Change this widget	Canviar aquest giny
+Clear history	Esborrar l'historial
+Copy path	Copiar el camí
+Copy the time	Copiar l'hora
+Date and time settings	Configuració de data i hora
+Documents	Documents
+Downloads	Baixades
+Eject	Expulsar
+Empty Recycle Bin	Buidar la Paperera
+Hide the bar until I point at it	Amagar la barra fins que l'assenyali
+Lock	Bloquejar
+Microphone privacy settings	Configuració de privadesa del micròfon
+Move out of folder	Treure de la carpeta
+Mute	Silenciar
+No USB drives	No hi ha unitats USB
+Open	Obrir
+Open Downloads	Obrir Baixades
+Open file location	Obrir la ubicació del fitxer
+Open folder	Obrir la carpeta
+Open This PC	Obrir Aquest ordinador
+Pin to bar	Ancorar a la barra
+Pin to the bar	Ancorar a la barra
+Power settings	Configuració d'energia
+Quit StayBar	Sortir de StayBar
+Refresh	Actualitzar
+Remove from the bar	Treure de la barra
+Rename folder…	Reanomenar la carpeta…
+Reset	Restablir
+Restart…	Reiniciar…
+Run as administrator	Executar com a administrador
+Settings	Configuració
+Show date	Mostrar la data
+Show in folder	Mostrar a la carpeta
+Shut down…	Apagar…
+Sign out…	Tancar la sessió…
+Sleep	Suspendre
+Sound input settings	Configuració d'entrada de so
+Sound settings	Configuració de so
+Undo the last layout change	Desfer l'últim canvi de distribució
+Ungroup	Desagrupar
+Unstack	Desapilar
+Volume mixer	Mesclador de volum
+Windows Calculator	Calculadora de Windows
+Windows clipboard (Win+V)	Porta-retalls de Windows (Win+V)
+Windows volume mixer	Mesclador de volum de Windows
+Edit the pinned apps list	Editar la llista d'aplicacions ancorades
+Profiles	Perfils
+Restart StayBar	Reiniciar StayBar
+Search apps  (Alt+Space)	Cercar aplicacions  (Alt+Espai)
+Task Manager	Administrador de tasques
+Theme	Tema
+When to hide the bar	Quan amagar la barra
+Recent	Recents
+Recent files	Fitxers recents
+Manage profiles…	Gestionar els perfils…
+More options	Més opcions
+Name and icon	Nom i icona
+Save this bar as a profile…	Desar aquesta barra com a perfil…
+Air quality	Qualitat de l'aire
+Alarms	Alarmes
+Analog clock	Rellotge analògic
+Audio level	Nivell d'àudio
+Audio output	Sortida d'àudio
+Battery	Bateria
+Battery health	Salut de la bateria
+Calculator	Calculadora
+Calendar events	Esdeveniments del calendari
+Claude Code usage	Ús de Claude Code
+Color picker	Selector de color
+Countdown	Compte enrere
+CPU	CPU
+CPU + RAM bars	Barres de CPU + RAM
+Crypto prices	Preus de criptomonedes
+Custom (script)	Personalitzat (script)
+Digital clock	Rellotge digital
+Disk activity	Activitat del disc
+Disk space	Espai al disc
+Exchange rates	Tipus de canvi
+Eye breaks	Descansos per als ulls
+Flip clock	Rellotge de targetes
+GitHub activity	Activitat a GitHub
+GPU	GPU
+Habit tracker	Seguiment d'hàbits
+Headlines	Titulars
+Keyboard language	Idioma del teclat
+Latest download	Última baixada
+Launcher tile	Rajola d'inici ràpid
+Memory	Memòria
+Microphone	Micròfon
+Moon phase	Fase lunar
+Network speed	Velocitat de xarxa
+Next class	Classe següent
+Notifications	Notificacions
+Now playing	S'està reproduint
+Ping & IP	Ping i IP
+Power	Energia
+Power mode	Mode d'energia
+Quick note	Nota ràpida
+Quick settings	Configuració ràpida
+Quick translate	Traducció ràpida
+Recycle Bin	Paperera
+Safely remove	Treure amb seguretat
+Screen time	Temps de pantalla
+Screenshot	Captura de pantalla
+Search	Cercar
+Show desktop	Mostrar l'escriptori
+Start	Inici
+Stocks	Borsa
+Stopwatch	Cronòmetre
+Sunrise & sunset	Sortida i posta del sol
+Time progress	Progrés del temps
+Timer	Temporitzador
+To-do list	Llista de tasques
+Top process	Procés principal
+Unit converter	Convertidor d'unitats
+Uptime	Temps engegat
+Week strip	Franja de la setmana
+Wi-Fi & Bluetooth	Wi-Fi i Bluetooth
+Wi-Fi signal	Senyal Wi-Fi
+Word of the day	Paraula del dia
+A big clock with seconds and the date. Click for notifications and calendar.	Un rellotge gran amb segons i la data. Fes clic per a les notificacions i el calendari.
+A countdown timer. Click to start or pause; right-click for quick times.	Un temporitzador. Fes clic per iniciar o pausar; clic dret per a temps ràpids.
+A dot for each day you kept a habit. Click to tick today off.	Un punt per cada dia que vas mantenir un hàbit. Fes clic per marcar avui.
+A live level meter for what's playing.	Un mesurador de nivell en directe del que sona.
+A new English word every day, with its meaning. Works offline.	Una paraula anglesa nova cada dia, amb el seu significat. Funciona sense connexió.
+A Pomodoro timer: focus, then a short break. Click to start or pause.	Un temporitzador Pomodoro: concentració i després un descans curt. Fes clic per iniciar o pausar.
+A quick calculator: type a sum, press Enter. Results stay in a short history.	Una calculadora ràpida: escriu una operació i prem Retorn. Els resultats queden en un breu historial.
+A seven-segment clock that glows in your accent color.	Un rellotge de set segments que brilla amb el teu color de ressalt.
+A small clock face with hands, and the date next to it.	Una petita esfera amb agulles, i la data al costat.
+A sticky note that lives on the bar. Click to write; it saves as you type.	Una nota adhesiva que viu a la barra. Fes clic per escriure; es desa mentre escrius.
+A thin strip at the very edge. Click to show the desktop.	Una franja fina a la mateixa vora. Fes clic per mostrar l'escriptori.
+A tile that opens an app, a file, a folder or a website.	Una rajola que obre una aplicació, un fitxer, una carpeta o un web.
+Bitcoin, Ethereum and more, with the 24-hour change (CoinGecko, free).	Bitcoin, Ethereum i més, amb el canvi en 24 hores (CoinGecko, gratuït).
+Charge level and time left. Only on PCs with a battery.	Nivell de càrrega i temps restant. Només en PCs amb bateria.
+Click to start or pause, right-click to reset.	Fes clic per iniciar o pausar, clic dret per reiniciar.
+CPU load with a live graph, and the temperature when Windows reports one.	Càrrega de la CPU amb un gràfic en directe, i la temperatura quan Windows la indica.
+Currency rates from the European Central Bank (frankfurter.app, free).	Tipus de canvi del Banc Central Europeu (frankfurter.app, gratuït).
+Current weather and a 7-day forecast from Open-Meteo. Set your city in Settings.	El temps actual i la previsió de 7 dies d'Open-Meteo. Tria la teva ciutat a la configuració.
+Daily alarms with a notification and a sound. Set them in the widget settings.	Alarmes diàries amb un avís i un so. Configura-les a la configuració del giny.
+Days left until a date: exams, holidays, a deadline.	Dies que falten fins a una data: exàmens, vacances, un lliurament.
+Free space on the Windows drive.	Espai lliure a la unitat de Windows.
+Graphics card load (the same number Task Manager shows).	Càrrega de la targeta gràfica (el mateix número que mostra l'Administrador de tasques).
+Headlines from news feeds you choose (RSS or Atom). Click one to read it.	Titulars dels canals de notícies que triïs (RSS o Atom). Fes clic en un per llegir-lo.
+Hours and minutes on two flip cards, like an old desk clock.	Hores i minuts en dues targetes que giren, com un vell rellotge de taula.
+How long the PC has been on since the last restart.	Quant de temps fa que el PC està engegat des de l'últim reinici.
+How long you've used the PC today, by hour. Click for your top apps.	Quant has fet servir el PC avui, per hores. Fes clic per a les aplicacions que més uses.
+How much charge your battery still holds compared to new, and its charge cycles.	Quanta càrrega conserva la bateria comparada amb nova, i els cicles de càrrega.
+How much of the day, week, month or year has gone by.	Quant ha passat del dia, la setmana, el mes o l'any.
+How much RAM is in use, with a graph.	Quanta RAM està en ús, amb un gràfic.
+Length, weight, temperature, speed and currencies (rates from frankfurter.app).	Longitud, pes, temperatura, velocitat i monedes (tipus de frankfurter.app).
+Live disk read and write speed with a graph.	Velocitat de lectura i escriptura del disc en directe, amb un gràfic.
+Live download and upload speed with a graph.	Velocitat de baixada i pujada en directe, amb un gràfic.
+Lock, sleep, restart, shut down or sign out.	Bloquejar, suspendre, reiniciar, apagar o tancar la sessió.
+Mute or unmute your microphone. A dot shows when an app is using the mic or the camera.	Silencia o activa el micròfon. Un punt apareix quan una aplicació fa servir el micròfon o la càmera.
+Opens the notification center.	Obre el centre de notificacions.
+Opens the Start menu. Right-click for the power user menu.	Obre el menú Inici. Clic dret per al menú d'usuari avançat.
+Pick any color on the screen; its hex code is copied.	Tria qualsevol color de la pantalla; se'n copia el codi hex.
+Runs a command or PowerShell line every so often and shows what it prints. Like a Rainmeter or Polybar module.	Executa una ordre o una línia de PowerShell de tant en tant i mostra el que imprimeix. Com un mòdul de Rainmeter o Polybar.
+Shows the input language (ENG, UKR, ESP...). Click to switch.	Mostra l'idioma d'entrada (ENG, UKR, ESP...). Fes clic per canviar-lo.
+Shows when the Recycle Bin has something in it. Right-click to empty it.	Mostra quan la Paperera té alguna cosa. Clic dret per buidar-la.
+Snip part of the screen (like Win+Shift+S). Right-click for the Snipping Tool.	Retalla part de la pantalla (com Win+Maj+S). Clic dret per a l'Eina de retall.
+Song, artist, album art and play/pause/next for Spotify, browsers and any player. Hides when nothing plays.	Cançó, artista, caràtula i reproduir/pausa/següent per a Spotify, navegadors i qualsevol reproductor. S'amaga quan no sona res.
+StayBar's own fast app launcher (Alt+Space). Right-click for Windows Search.	El llançador ràpid d'aplicacions de StayBar (Alt+Espai). Clic dret per a la cerca de Windows.
+Stock prices and today's change (Yahoo Finance's public data; delayed).	Preus d'accions i el canvi d'avui (dades públiques de Yahoo Finance; amb retard).
+Switch between best efficiency, balanced and best performance (or your power plans).	Canvia entre màxima eficiència, equilibrat i màxim rendiment (o els teus plans d'energia).
+Switch between speakers and headphones in one click.	Canvia entre altaveus i auriculars amb un clic.
+The 20-20-20 rule: every 20 minutes of screen time, look 20 feet away for 20 seconds.	La regla 20-20-20: cada 20 minuts de pantalla, mira a 6 metres durant 20 segons.
+The app using the most CPU right now (or memory). Click for Task Manager.	L'aplicació que més CPU fa servir ara mateix (o memòria). Fes clic per a l'Administrador de tasques.
+The class you're in, or the next one, from a simple weekly timetable you write (and calendar events).	La classe on ets, o la següent, segons un horari setmanal senzill que escrius tu (i els esdeveniments del calendari).
+The European air quality index and PM2.5 for your weather city (Open-Meteo).	L'índex europeu de qualitat de l'aire i PM2.5 de la ciutat del temps (Open-Meteo).
+The last 30 things you copied. Click one to copy it again.	Les 30 últimes coses que vas copiar. Fes clic en una per tornar-la a copiar.
+The newest file in Downloads. Click to open it, or drag it out of the bar.	El fitxer més nou de Baixades. Fes clic per obrir-lo, o arrossega'l fora de la barra.
+The next sunrise or sunset for your weather city. Worked out on your PC, no internet needed.	La propera sortida o posta del sol a la ciutat del temps. Es calcula al PC, sense internet.
+The volume of each app that's playing sound, in a flyout.	El volum de cada aplicació que sona, en un plafó.
+The Wi-Fi network you're on and how strong the signal is.	La xarxa Wi-Fi on ets i la força del senyal.
+This week at a glance, today highlighted. Click for the month calendar.	Aquesta setmana d'un cop d'ull, amb avui ressaltat. Fes clic per al calendari del mes.
+Tokens and sessions today, read from Claude Code's local logs. Nothing is sent anywhere.	Fitxes i sessions d'avui, llegides dels registres locals de Claude Code. No s'envia res.
+Tonight's moon and how much of it is lit.	La lluna d'aquesta nit i quanta part està il·luminada.
+Two compact meters for CPU and memory.	Dos mesuradors compactes per a CPU i memòria.
+Two pill buttons: tap to turn Wi-Fi or Bluetooth on and off, the arrow opens settings.	Dos botons: activa o desactiva el Wi-Fi o el Bluetooth; la fletxa obre la configuració.
+Type a word or a sentence and translate it (MyMemory, free; only when you ask).	Escriu una paraula o una frase i tradueix-la (MyMemory, gratuït; només quan ho demanes).
+Up to three other time zones. Pick them in Settings > Widgets.	Fins a tres zones horàries més. Tria-les a Configuració > Ginys.
+Upcoming events from a calendar link (Google or Outlook "secret address in iCal format").	Propers esdeveniments d'un enllaç de calendari (Google o Outlook, "adreça secreta en format iCal").
+USB drives that are plugged in; click one to eject it safely.	Unitats USB connectades; fes clic en una per expulsar-la amb seguretat.
+Wi-Fi, sound and battery icons that open Windows quick settings.	Icones de Wi-Fi, so i bateria que obren la configuració ràpida de Windows.
+Your internet latency, public IP address, and whether a VPN is on.	La latència d'internet, la IP pública i si hi ha una VPN activa.
+Your public GitHub contribution calendar, the last few months.	El teu calendari públic de contribucions a GitHub, dels últims mesos.
+Your to-dos with checkboxes, saved on this PC. Click to add and tick them off.	Les teves tasques amb caselles, desades en aquest PC. Fes clic per afegir-les i marcar-les.
+All	Tots
+Essentials	Essencials
+Media	Multimèdia
+System	Sistema
+Network	Xarxa
+Time & weather	Hora i temps
+Productivity	Productivitat
+Study	Estudi
+Toggles	Interruptors
+Info	Informació
+Dev	Desenvolupament
+Custom	Personalitzats
+Your bar	La teva barra
+looks	estils
+Add to bar	Afegir a la barra
+Remove from bar	Treure de la barra
+Not on your bar	No és a la teva barra
+Not available on this PC	No disponible en aquest PC
+Search widgets	Cercar ginys
+Search settings	Cercar opcions
+Pick a look	Tria un aspecte
+Pick a layout	Tria una distribució
+You're all set	Tot a punt
+Next	Següent
+Back	Enrere
+Skip	Ometre
+Start using it	Començar
+Live preview	Previsualització en directe
+Advanced	Avançat
+Show the finer options	Mostrar les opcions més fines
+Language	Idioma
+Automatic follows the language of Windows. Changing it restarts StayBar	Automàtic segueix l'idioma de Windows. Canviar-lo reinicia StayBar
+Volume	Volum
+Brightness	Brillantor
+Volume slider. Drag it, or scroll over it. Click the speaker to mute.	Control de volum. Arrossega'l o fes girar la roda a sobre. Fes clic a l'altaveu per silenciar.
+Screen brightness for laptops and monitors that support it. Scroll or drag.	Brillantor de la pantalla en portàtils i monitors compatibles. Fes girar la roda o arrossega.
+{0} to choose from, {1} on your bar. Double-click one to add it.	{0} per triar, {1} a la teva barra. Fes doble clic en un per afegir-lo.

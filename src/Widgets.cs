@@ -87,7 +87,7 @@ namespace StayBar
 
         protected Widget(string id, string name, string category, string glyph, string desc)
         {
-            Id = id; Name = name; Category = category; IconGlyph = glyph; Desc = desc; Key = id;
+            Id = id; Name = L.T(name); Category = category; IconGlyph = glyph; Desc = L.T(desc); Key = id;
         }
 
         public virtual bool Available { get { return true; } }       // can this PC show it at all?

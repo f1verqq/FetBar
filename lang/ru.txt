@@ -1,0 +1,498 @@
+# StayBar ru: English<TAB>translation, one per line. Missing lines fall back to English.
+A bar on each screen	Панель на каждом экране
+Apps	Приложения
+Behavior	Поведение
+General	Общие
+Profiles & automation	Профили и автоматизация
+Saved bars you can switch between, and changes that happen by themselves	Сохранённые панели, между которыми можно переключаться, и изменения, которые происходят сами
+Screens	Экраны
+Startup, performance, backup and reset	Запуск, производительность, резервная копия и сброс
+Theme, style, size and where the bar sits	Тема, стиль, размер и место панели
+What's on the bar, and where	Что есть на панели и где
+When the bar hides, what pointing at things does, and shortcuts	Когда панель прячется, что делает наведение, и сочетания клавиш
+Widgets	Виджеты
+Your pinned apps and the apps you have open	Закреплённые приложения и открытые приложения
+Add a rule	Добавить правило
+Apps on the bar	Приложения на панели
+Automation	Автоматизация
+Backup and reset	Резервная копия и сброс
+Bars	Панели
+Click	Щелчок
+Clipboard history	История буфера обмена
+Color	Цвет
+Focus timer	Таймер фокуса
+Glass	Стекло
+Hiding	Скрытие
+Hiding, in detail	Скрытие, подробно
+How it's arranged	Как всё расположено
+Keyboard shortcuts	Сочетания клавиш
+Look	Внешний вид
+More than one screen	Несколько экранов
+Movement	Движение
+On the bar	На панели
+On your bar	На вашей панели
+Performance	Производительность
+Pointing at things	Наведение
+Profile files	Файлы профилей
+Renamed apps and custom icons	Переименованные приложения и свои значки
+Shape and place	Форма и место
+Size and place, in detail	Размер и место, подробно
+Startup	Запуск
+StayBar	StayBar
+Weather	Погода
+Your screens	Ваши экраны
+24-hour time	24-часовой формат
+A bar on this screen	Панель на этом экране
+Alt+Space to search	Alt+Пробел для поиска
+Animations	Анимации
+Arrange the bar	Расположить элементы
+Bar height	Высота панели
+Break time	Время перерыва
+City	Город
+Clock	Часы
+Corner shows the desktop	Угол показывает рабочий стол
+Do this	Сделать это
+Edit its bar	Редактировать её панель
+Edit the bar	Редактировать панель
+Fade the bar when I'm not using it	Приглушать панель, когда я ею не пользуюсь
+Fahrenheit	Фаренгейт
+Floating or at the edge	Плавающая или у края
+Focus time	Время фокуса
+Gap to the screen edge	Отступ от края экрана
+Glass quality	Качество стекла
+Glass tint	Оттенок стекла
+Group windows of the same app	Группировать окна одного приложения
+Hidden apps	Скрытые приложения
+Hide the bar	Скрывать панель
+Highlight color	Цвет выделения
+How faded	Насколько приглушать
+Icon size	Размер значков
+Import a profile	Импортировать профиль
+Inner padding	Внутренний отступ
+Keep a clipboard history	Вести историю буфера обмена
+Keep it after a restart	Сохранять после перезапуска
+Keep space for the bar	Резервировать место для панели
+Language	Язык
+Line up a narrow bar	Выравнивание узкой панели
+Load settings from a file	Загрузить настройки из файла
+Make apps that need you glow	Подсвечивать приложения, которым вы нужны
+Make icons grow under the mouse	Увеличивать значки под мышью
+Nudge sideways	Сдвинуть в сторону
+Only this screen's windows	Только окна этого экрана
+Performance mode	Режим производительности
+Pick a color	Выберите цвет
+Pinned apps	Закреплённые приложения
+Position	Положение
+Put the apps in the middle	Разместить приложения по центру
+Recycle Bin at the end of the dock	Корзина в конце дока
+Reset everything	Сбросить всё
+Rounded corners	Скруглённые углы
+Save my settings to a file	Сохранить настройки в файл
+Save this bar as a profile	Сохранить эту панель как профиль
+See through the bar	Прозрачность панели
+Show a bar on	Показывать панель на
+Show app names	Показывать названия приложений
+Show its name	Показывать название
+Show seconds	Показывать секунды
+Show the date	Показывать дату
+Show the welcome again	Показать приветствие снова
+Show window previews	Показывать миниатюры окон
+Size	Размер
+Space between items	Расстояние между элементами
+Stack with	Сложить с
+Start StayBar with Windows	Запускать StayBar вместе с Windows
+Style	Стиль
+Wait before hiding	Задержка перед скрытием
+Wait before showing	Задержка перед показом
+What to open	Что открывать
+What's on it	Что на ней
+When	Когда
+When I click it	Когда я щёлкаю
+Where profiles are kept	Где хранятся профили
+Where StayBar keeps its files	Где StayBar хранит файлы
+Which apps to show	Какие приложения показывать
+Width	Ширина
+Width in percent	Ширина в процентах
+Width in pixels	Ширина в пикселях
+Win key shows a hidden bar	Клавиша Win показывает скрытую панель
+Win+1 to Win+9	Win+1 – Win+9
+Win+Alt+E and Win+Alt+P	Win+Alt+E и Win+Alt+P
+World clocks	Мировые часы
+0 follows the icon size	0 — по размеру значков
+0 makes square corners	0 — прямые углы
+A .txt file someone exported from StayBar	Файл .txt, экспортированный из StayBar
+A bar across the whole screen, or a dock that fits around its icons	Панель на всю ширину экрана или док, облегающий свои значки
+A copy of every setting, to keep or to move to another PC	Копия всех настроек, чтобы сохранить или перенести на другой ПК
+A name next to each icon (the window's title, or the app's name)	Название рядом с каждым значком (заголовок окна или название приложения)
+A program, a folder, a web address or a command	Программа, папка, веб-адрес или команда
+A smooth magnifying wave, like a Mac dock	Плавная волна увеличения, как в доке Mac
+After this many seconds without the mouse on it. 0 never fades	Через столько секунд без мыши над ней. 0 — никогда
+Apps you chose not to show on the bar	Приложения, которые вы решили не показывать на панели
+Behind games: only behind fullscreen games and videos. When covered: while a window touches the bar. Until I point at it: it slides away and comes back when the mouse touches the screen edge	За играми: только за полноэкранными играми и видео. Когда закрыта: пока окно касается панели. Пока не наведу: уходит и возвращается, когда мышь касается края экрана
+Closes the bar and brings back the Windows taskbar	Закрывает панель и возвращает панель задач Windows
+Closes the bar and opens it again	Закрывает панель и открывает её снова
+Drag items between the left, middle and right of the bar	Перетаскивайте элементы между левой, средней и правой частями панели
+Drag things around, resize spaces and stack widgets right on the bar (Win+Alt+E)	Перетаскивайте, меняйте размер промежутков и складывайте виджеты прямо на панели (Win+Alt+E)
+Drag things in, out and around on that screen	Перетаскивайте элементы на том экране
+Each one has its own settings	У каждого свои настройки
+Each profile is a plain text file you can open and edit	Каждый профиль — обычный текстовый файл, который можно открыть и изменить
+Edit the bar, and switch to the next profile (Win+Alt+1 to 4 picks one)	Редактировать панель и перейти к следующему профилю (Win+Alt+1–4 выбирает)
+English only for now	Пока только на английском
+Find apps, open windows and settings, or do quick math	Ищите приложения, открытые окна и настройки или считайте
+Fine-tune the size of everything on the bar	Точная настройка размера всего на панели
+Fit: just wide enough for what's on it. Automatic: full for the bar, fit for the dock	По содержимому: ровно столько, сколько нужно. Автоматически: полная для панели, по содержимому для дока
+Floating leaves a small gap around the bar. Automatic: the dock floats, the full-width bar sits at the edge	Плавающая оставляет небольшой зазор вокруг. Автоматически: док плавает, полная панель — у края
+High bends the light at the edges like real glass. Standard is lighter on the PC. Automatic follows the performance mode	Высокое преломляет свет на краях, как настоящее стекло. Стандартное легче для ПК. Автоматически — по режиму производительности
+How dark the glass is. Lower is clearer	Насколько тёмное стекло. Меньше — прозрачнее
+How long one focus session lasts	Сколько длится один сеанс фокуса
+How long the bar waits before it slides away	Сколько панель ждёт, прежде чем уйти
+How long the break after it lasts	Сколько длится перерыв после него
+How long the mouse rests at the screen edge before the bar comes back	Сколько мышь должна пробыть у края, прежде чем панель вернётся
+How see-through the bar gets when it fades	Насколько прозрачной становится приглушённая панель
+It comes back by itself after a restart	Сама возвращается после перезапуска
+Its own: edit that bar (right-click it, then Edit the bar) and the changes stay on that screen	Своя: отредактируйте ту панель (правый щелчок по ней, затем Редактировать панель), и изменения останутся на том экране
+Leave it empty to use	Оставьте пустым, чтобы использовать
+Like Windows 11. Widgets stay at the sides	Как в Windows 11. Виджеты остаются по бокам
+Liquid Glass, Frosted, Aurora, Matte, Midnight, Light or Ember	Liquid Glass, Frosted, Aurora, Matte, Midnight, Light или Ember
+Moves the bar left or right	Сдвигает панель влево или вправо
+Never gives every window its own icon	«Никогда» даёт каждому окну свой значок
+Off keeps the history in memory only	Выключено — история только в памяти
+Off shows 1:30 PM instead of 13:30	Выключено — 1:30 PM вместо 13:30
+Off shows Celsius	Выключено — Цельсий
+On: full-screen windows stop above the bar. Off: windows can go under it. Hiding modes never keep space	Включено: развёрнутые окна останавливаются над панелью. Выключено: окна могут заходить под неё. Режимы скрытия никогда не резервируют место
+Only for the floating dock: a thin line and the Recycle Bin close it off, like on a Mac	Только для плавающего дока: тонкая линия и Корзина завершают его, как на Mac
+Only open ones hides pinned apps until you start them	«Только открытые» скрывает закреплённые приложения, пока вы их не запустите
+Open or switch to the first to ninth app on the bar. Add Shift for a new window	Открывает первое–девятое приложение на панели или переключается на него. Shift — новое окно
+Pick from every widget, with a live preview. To move one, drag it on the bar; drag it off the bar to remove it	Выбирайте из всех виджетов с живым предпросмотром. Чтобы переместить, перетащите на панели; чтобы убрать — перетащите за её пределы
+Point at an open app to see small pictures of its windows	Наведите на открытое приложение, чтобы увидеть миниатюры его окон
+Profiles:	Профили:
+Puts every setting back to how StayBar comes. Your pinned apps stay	Возвращает все настройки к исходным. Закреплённые приложения остаются
+Remembers text you copy. Passwords from password managers are left out	Запоминает скопированный текст. Пароли из менеджеров паролей не сохраняются
+Replaces your settings with the ones in the file	Заменяет ваши настройки настройками из файла
+Rest the mouse in the bottom-right corner of the screen, like Win+D	Задержите мышь в правом нижнем углу экрана, как Win+D
+Right-click an app on the bar to pin it. Drag to reorder; drop one on another to make a folder	Щёлкните правой кнопкой приложение на панели, чтобы закрепить. Перетаскивайте для порядка; положите одно на другое, чтобы создать папку
+See what's running on this PC	Посмотрите, что работает на этом ПК
+Settings, pinned apps, notes and screen time	Настройки, закреплённые приложения, заметки и экранное время
+Show the wallpaper, blurred, behind the bar. Off: a solid bar	Показывать размытые обои за панелью. Выключено: сплошная панель
+Small shows just the essentials; large adds detail	Маленький — только главное; большой — больше деталей
+Space above and below the items, and around the dock	Пространство над и под элементами и вокруг дока
+The color of things that are on or selected	Цвет включённого или выбранного
+The small caption above the value	Маленькая подпись над значением
+The three short steps from the first start: a look, a layout and a few tips	Три коротких шага первого запуска: внешний вид, раскладка и несколько советов
+Things slide, spring and fade. Off makes every change instant	Всё скользит, пружинит и гаснет. Выключено — каждое изменение мгновенно
+Times look like 23:00-07:00. An app is its file name, like discord.exe	Время записывается как 23:00-07:00. Приложение — это его файл, например discord.exe
+Two small widgets share one spot, one above the other	Два маленьких виджета делят одно место, один над другим
+Type a name. Using a name that exists updates that profile	Введите название. Существующее название обновит тот профиль
+Up to three cities, each with its time zone	До трёх городов, каждый со своим часовым поясом
+Used when the width is Percent	Используется, когда ширина в процентах
+Used when the width is Pixels	Используется, когда ширина в пикселях
+Usual does what the widget normally does. A command runs in the background	«Обычно» делает то, что виджет делает всегда. Команда выполняется в фоне
+When an app flashes for attention (a new message, a finished download)	Когда приложение мигает, привлекая внимание (новое сообщение, завершённая загрузка)
+When the bar floats	Когда панель плавает
+When the bar is hidden, pressing Win shows it for a moment	Когда панель скрыта, нажатие Win на миг её показывает
+Where a bar narrower than the screen sits	Где стоит панель уже экрана
+Which edge of the screen the bar sits on	У какого края экрана панель
+With a bar on each screen, every bar shows the windows on its own screen	Когда панель на каждом экране, каждая показывает окна своего экрана
+With more than one screen connected	Когда подключено несколько экранов
+You can add it back from Add widgets	Его можно вернуть через Добавить виджеты
+Clicking it runs the command again, unless you set a click action above.	Щелчок снова запускает команду, если выше не задано действие для щелчка.
+Drag to arrange. Click a widget for its settings; point at one and press × to take it off the bar.	Перетаскивайте, чтобы упорядочить. Щёлкните виджет для настроек; наведите и нажмите ×, чтобы убрать с панели.
+Low energy uses simpler glass, fewer animations and slower updates, so the bar needs well under half the processor time.	Низкое потребление использует более простое стекло, меньше анимаций и более медленные обновления, так что панели нужно гораздо меньше половины процессорного времени.
+None yet. Right-click an app on the bar, then More options › Name and icon.	Пока нет. Щёлкните правой кнопкой приложение на панели, затем Другие параметры › Название и значок.
+Nothing hidden. To hide an app: right-click it on the bar, then More options › Name and icon.	Ничего не скрыто. Чтобы скрыть приложение: правый щелчок по нему на панели, затем Другие параметры › Название и значок.
+The clocks of this widget are set on the Widgets page (World clocks).	Часы этого виджета настраиваются на странице Виджеты (Мировые часы).
+This tile shows	Эта плитка показывает
+Your timetable is a text file, one class per line, like "Mon,Wed 08:30-09:25 Maths | Room 12". Calendar events from a Calendar events widget show up here too.	Ваше расписание — текстовый файл, одно занятие на строку, например "Mon,Wed 08:30-09:25 Математика | Ауд. 12". События из виджета События календаря тоже показываются здесь.
+Always	Всегда
+At the edge	У края
+Automatic	Автоматически
+Balanced	Сбалансированный
+Behind games	За играми
+Bottom	Снизу
+Every screen	Все экраны
+Fit	По содержимому
+Floating	Плавающая
+Floating dock	Плавающий док
+From my wallpaper	Из обоев
+Full	Полная
+Full-width bar	Панель на всю ширину
+High	Высокое
+Its own	Своя
+Large	Большой
+Left	Слева
+Low energy	Низкое потребление
+Main screen	Главный экран
+Medium	Средний
+Middle	По центру
+My pick	Мой выбор
+Never	Никогда
+Off	Выключено
+Only open ones	Только открытые
+Percent	Проценты
+Pinned and open	Закреплённые и открытые
+Pixels	Пиксели
+Right	Справа
+Same as main	Как на главном
+Same as the main screen	Как на главном экране
+Screens I pick	Выбранные экраны
+Small	Маленький
+Standard	Стандартное
+Top	Сверху
+Until I point at it	Пока не наведу
+When covered	Когда закрыта
+When it's full	Когда заполнена
+Windows color	Цвет Windows
+Add	Добавить
+Add the rule	Добавить правило
+Edit	Редактировать
+Edit the list	Редактировать список
+Import…	Импорт…
+Load…	Загрузить…
+Quit	Выйти
+Remove	Убрать
+Reset this page	Сбросить эту страницу
+Reset…	Сбросить…
+Restart	Перезапустить
+Save…	Сохранить…
+Show	Показать
+Show it again	Показать снова
+Split the stack	Разделить стопку
+Timetable	Расписание
+Undo	Отменить
++   Add widgets	+   Добавить виджеты
+Browse	Обзор
+Save	Сохранить
+Show me	Показать мне
+Stack	Сложить
+24-hour clock	24-часовые часы
+A space that pushes things apart	Промежуток, раздвигающий элементы
+A thin line between groups	Тонкая линия между группами
+A widget (opens the gallery)	Виджет (открывает галерею)
+Add another one	Добавить ещё один
+Add widgets	Добавить виджеты
+Change city…	Сменить город…
+Change this widget	Изменить этот виджет
+Clear history	Очистить историю
+Copy path	Копировать путь
+Copy the time	Копировать время
+Date and time settings	Параметры даты и времени
+Documents	Документы
+Downloads	Загрузки
+Eject	Извлечь
+Empty Recycle Bin	Очистить Корзину
+Hide the bar until I point at it	Скрывать панель, пока не наведу
+Lock	Заблокировать
+Microphone privacy settings	Параметры конфиденциальности микрофона
+Move out of folder	Вынуть из папки
+Mute	Выключить звук
+No USB drives	Нет USB-накопителей
+Open	Открыть
+Open Downloads	Открыть Загрузки
+Open file location	Открыть расположение файла
+Open folder	Открыть папку
+Open This PC	Открыть Этот компьютер
+Pin to bar	Закрепить на панели
+Pin to the bar	Закрепить на панели
+Power settings	Параметры питания
+Quit StayBar	Выйти из StayBar
+Refresh	Обновить
+Remove from the bar	Убрать с панели
+Rename folder…	Переименовать папку…
+Reset	Сбросить
+Restart…	Перезагрузить…
+Run as administrator	Запустить от имени администратора
+Settings	Настройки
+Show date	Показывать дату
+Show in folder	Показать в папке
+Shut down…	Завершить работу…
+Sign out…	Выйти из системы…
+Sleep	Сон
+Sound input settings	Параметры ввода звука
+Sound settings	Параметры звука
+Undo the last layout change	Отменить последнее изменение раскладки
+Ungroup	Разгруппировать
+Unstack	Разделить
+Volume mixer	Микшер громкости
+Windows Calculator	Калькулятор Windows
+Windows clipboard (Win+V)	Буфер обмена Windows (Win+V)
+Windows volume mixer	Микшер громкости Windows
+Edit the pinned apps list	Редактировать список закреплённых приложений
+Profiles	Профили
+Restart StayBar	Перезапустить StayBar
+Search apps  (Alt+Space)	Поиск приложений  (Alt+Пробел)
+Task Manager	Диспетчер задач
+Theme	Тема
+When to hide the bar	Когда скрывать панель
+Recent	Недавние
+Recent files	Недавние файлы
+Manage profiles…	Управление профилями…
+More options	Другие параметры
+Name and icon	Название и значок
+Save this bar as a profile…	Сохранить эту панель как профиль…
+Air quality	Качество воздуха
+Alarms	Будильники
+Analog clock	Аналоговые часы
+Audio level	Уровень звука
+Audio output	Вывод звука
+Battery	Батарея
+Battery health	Состояние батареи
+Calculator	Калькулятор
+Calendar events	События календаря
+Claude Code usage	Использование Claude Code
+Color picker	Пипетка
+Countdown	Обратный отсчёт
+CPU	ЦП
+CPU + RAM bars	Шкалы ЦП + ОЗУ
+Crypto prices	Цены криптовалют
+Custom (script)	Свой (скрипт)
+Digital clock	Цифровые часы
+Disk activity	Активность диска
+Disk space	Место на диске
+Exchange rates	Курсы валют
+Eye breaks	Перерывы для глаз
+Flip clock	Перекидные часы
+GitHub activity	Активность на GitHub
+GPU	ГП
+Habit tracker	Трекер привычек
+Headlines	Заголовки новостей
+Keyboard language	Язык клавиатуры
+Latest download	Последняя загрузка
+Launcher tile	Плитка запуска
+Memory	Память
+Microphone	Микрофон
+Moon phase	Фаза Луны
+Network speed	Скорость сети
+Next class	Следующее занятие
+Notifications	Уведомления
+Now playing	Сейчас играет
+Ping & IP	Пинг и IP
+Power	Питание
+Power mode	Режим питания
+Quick note	Быстрая заметка
+Quick settings	Быстрые настройки
+Quick translate	Быстрый перевод
+Recycle Bin	Корзина
+Safely remove	Безопасное извлечение
+Screen time	Экранное время
+Screenshot	Снимок экрана
+Search	Поиск
+Show desktop	Показать рабочий стол
+Start	Пуск
+Stocks	Акции
+Stopwatch	Секундомер
+Sunrise & sunset	Восход и закат
+Time progress	Ход времени
+Timer	Таймер
+To-do list	Список дел
+Top process	Самый активный процесс
+Unit converter	Конвертер единиц
+Uptime	Время работы
+Week strip	Полоса недели
+Wi-Fi & Bluetooth	Wi-Fi и Bluetooth
+Wi-Fi signal	Сигнал Wi-Fi
+Word of the day	Слово дня
+A big clock with seconds and the date. Click for notifications and calendar.	Большие часы с секундами и датой. Щёлкните для уведомлений и календаря.
+A countdown timer. Click to start or pause; right-click for quick times.	Таймер обратного отсчёта. Щёлкните, чтобы запустить или приостановить; правый щелчок — быстрые интервалы.
+A dot for each day you kept a habit. Click to tick today off.	Точка за каждый день, когда вы соблюли привычку. Щёлкните, чтобы отметить сегодня.
+A live level meter for what's playing.	Живой индикатор уровня того, что звучит.
+A new English word every day, with its meaning. Works offline.	Новое английское слово каждый день со значением. Работает офлайн.
+A Pomodoro timer: focus, then a short break. Click to start or pause.	Таймер Помодоро: фокус, затем короткий перерыв. Щёлкните, чтобы запустить или приостановить.
+A quick calculator: type a sum, press Enter. Results stay in a short history.	Быстрый калькулятор: введите выражение и нажмите Enter. Результаты остаются в короткой истории.
+A seven-segment clock that glows in your accent color.	Семисегментные часы, светящиеся вашим цветом выделения.
+A small clock face with hands, and the date next to it.	Небольшой циферблат со стрелками и дата рядом.
+A sticky note that lives on the bar. Click to write; it saves as you type.	Заметка-стикер на панели. Щёлкните, чтобы писать; сохраняется по мере набора.
+A thin strip at the very edge. Click to show the desktop.	Тонкая полоска у самого края. Щёлкните, чтобы показать рабочий стол.
+A tile that opens an app, a file, a folder or a website.	Плитка, открывающая приложение, файл, папку или сайт.
+Bitcoin, Ethereum and more, with the 24-hour change (CoinGecko, free).	Bitcoin, Ethereum и другие с изменением за 24 часа (CoinGecko, бесплатно).
+Charge level and time left. Only on PCs with a battery.	Уровень заряда и оставшееся время. Только на ПК с батареей.
+Click to start or pause, right-click to reset.	Щёлкните, чтобы запустить или приостановить, правый щелчок — сбросить.
+CPU load with a live graph, and the temperature when Windows reports one.	Загрузка ЦП с живым графиком и температура, если Windows её сообщает.
+Currency rates from the European Central Bank (frankfurter.app, free).	Курсы валют Европейского центрального банка (frankfurter.app, бесплатно).
+Current weather and a 7-day forecast from Open-Meteo. Set your city in Settings.	Текущая погода и прогноз на 7 дней от Open-Meteo. Укажите город в настройках.
+Daily alarms with a notification and a sound. Set them in the widget settings.	Ежедневные будильники с уведомлением и звуком. Настройте их в параметрах виджета.
+Days left until a date: exams, holidays, a deadline.	Сколько дней до даты: экзамены, каникулы, дедлайн.
+Free space on the Windows drive.	Свободное место на диске Windows.
+Graphics card load (the same number Task Manager shows).	Загрузка видеокарты (то же число, что в Диспетчере задач).
+Headlines from news feeds you choose (RSS or Atom). Click one to read it.	Заголовки из выбранных новостных лент (RSS или Atom). Щёлкните, чтобы прочитать.
+Hours and minutes on two flip cards, like an old desk clock.	Часы и минуты на двух перекидных карточках, как на старых настольных часах.
+How long the PC has been on since the last restart.	Сколько ПК работает с последнего перезапуска.
+How long you've used the PC today, by hour. Click for your top apps.	Сколько вы сегодня пользовались ПК, по часам. Щёлкните для самых используемых приложений.
+How much charge your battery still holds compared to new, and its charge cycles.	Сколько заряда держит батарея по сравнению с новой, и циклы зарядки.
+How much of the day, week, month or year has gone by.	Сколько прошло от дня, недели, месяца или года.
+How much RAM is in use, with a graph.	Сколько ОЗУ используется, с графиком.
+Length, weight, temperature, speed and currencies (rates from frankfurter.app).	Длина, вес, температура, скорость и валюты (курсы с frankfurter.app).
+Live disk read and write speed with a graph.	Живые скорости чтения и записи диска с графиком.
+Live download and upload speed with a graph.	Живые скорости загрузки и отдачи с графиком.
+Lock, sleep, restart, shut down or sign out.	Заблокировать, сон, перезагрузить, завершить работу или выйти.
+Mute or unmute your microphone. A dot shows when an app is using the mic or the camera.	Выключить или включить микрофон. Точка показывает, когда приложение использует микрофон или камеру.
+Opens the notification center.	Открывает центр уведомлений.
+Opens the Start menu. Right-click for the power user menu.	Открывает меню «Пуск». Правый щелчок — меню опытного пользователя.
+Pick any color on the screen; its hex code is copied.	Выберите любой цвет на экране; его hex-код копируется.
+Runs a command or PowerShell line every so often and shows what it prints. Like a Rainmeter or Polybar module.	Время от времени выполняет команду или строку PowerShell и показывает результат. Как модуль Rainmeter или Polybar.
+Shows the input language (ENG, UKR, ESP...). Click to switch.	Показывает язык ввода (ENG, UKR, ESP...). Щёлкните, чтобы переключить.
+Shows when the Recycle Bin has something in it. Right-click to empty it.	Показывает, когда в Корзине что-то есть. Правый щелчок — очистить.
+Snip part of the screen (like Win+Shift+S). Right-click for the Snipping Tool.	Вырезать часть экрана (как Win+Shift+S). Правый щелчок — Ножницы.
+Song, artist, album art and play/pause/next for Spotify, browsers and any player. Hides when nothing plays.	Песня, исполнитель, обложка и воспроизведение/пауза/далее для Spotify, браузеров и любого плеера. Скрывается, когда ничего не играет.
+StayBar's own fast app launcher (Alt+Space). Right-click for Windows Search.	Собственный быстрый запуск приложений StayBar (Alt+Пробел). Правый щелчок — поиск Windows.
+Stock prices and today's change (Yahoo Finance's public data; delayed).	Цены акций и сегодняшнее изменение (публичные данные Yahoo Finance; с задержкой).
+Switch between best efficiency, balanced and best performance (or your power plans).	Переключение между лучшей эффективностью, сбалансированным режимом и лучшей производительностью (или вашими схемами питания).
+Switch between speakers and headphones in one click.	Переключение между динамиками и наушниками в один щелчок.
+The 20-20-20 rule: every 20 minutes of screen time, look 20 feet away for 20 seconds.	Правило 20-20-20: каждые 20 минут за экраном смотрите на 6 метров вдаль 20 секунд.
+The app using the most CPU right now (or memory). Click for Task Manager.	Приложение, которое сейчас больше всего использует ЦП (или память). Щёлкните для Диспетчера задач.
+The class you're in, or the next one, from a simple weekly timetable you write (and calendar events).	Занятие, на котором вы сейчас, или следующее, из простого недельного расписания, которое вы пишете (и событий календаря).
+The European air quality index and PM2.5 for your weather city (Open-Meteo).	Европейский индекс качества воздуха и PM2.5 для города погоды (Open-Meteo).
+The last 30 things you copied. Click one to copy it again.	Последние 30 скопированных фрагментов. Щёлкните, чтобы скопировать снова.
+The newest file in Downloads. Click to open it, or drag it out of the bar.	Самый новый файл в Загрузках. Щёлкните, чтобы открыть, или перетащите его с панели.
+The next sunrise or sunset for your weather city. Worked out on your PC, no internet needed.	Следующий восход или закат для города погоды. Вычисляется на ПК, без интернета.
+The volume of each app that's playing sound, in a flyout.	Громкость каждого приложения, воспроизводящего звук, во всплывающей панели.
+The Wi-Fi network you're on and how strong the signal is.	Сеть Wi-Fi, к которой вы подключены, и сила сигнала.
+This week at a glance, today highlighted. Click for the month calendar.	Эта неделя с первого взгляда, сегодня выделено. Щёлкните для календаря месяца.
+Tokens and sessions today, read from Claude Code's local logs. Nothing is sent anywhere.	Токены и сеансы за сегодня из локальных журналов Claude Code. Ничего никуда не отправляется.
+Tonight's moon and how much of it is lit.	Луна сегодня ночью и какая её часть освещена.
+Two compact meters for CPU and memory.	Два компактных индикатора ЦП и памяти.
+Two pill buttons: tap to turn Wi-Fi or Bluetooth on and off, the arrow opens settings.	Две кнопки: включайте и выключайте Wi-Fi или Bluetooth; стрелка открывает настройки.
+Type a word or a sentence and translate it (MyMemory, free; only when you ask).	Введите слово или предложение и переведите (MyMemory, бесплатно; только по вашему запросу).
+Up to three other time zones. Pick them in Settings > Widgets.	До трёх других часовых поясов. Выберите их в Настройки > Виджеты.
+Upcoming events from a calendar link (Google or Outlook "secret address in iCal format").	Ближайшие события из ссылки на календарь (Google или Outlook, «секретный адрес в формате iCal»).
+USB drives that are plugged in; click one to eject it safely.	Подключённые USB-накопители; щёлкните, чтобы безопасно извлечь.
+Wi-Fi, sound and battery icons that open Windows quick settings.	Значки Wi-Fi, звука и батареи, открывающие быстрые настройки Windows.
+Your internet latency, public IP address, and whether a VPN is on.	Задержка интернета, публичный IP-адрес и включён ли VPN.
+Your public GitHub contribution calendar, the last few months.	Ваш публичный календарь вкладов на GitHub за последние месяцы.
+Your to-dos with checkboxes, saved on this PC. Click to add and tick them off.	Ваши дела с флажками, сохранённые на этом ПК. Щёлкните, чтобы добавить и отметить.
+All	Все
+Essentials	Основное
+Media	Медиа
+System	Система
+Network	Сеть
+Time & weather	Время и погода
+Productivity	Продуктивность
+Study	Учёба
+Toggles	Переключатели
+Info	Информация
+Dev	Разработка
+Custom	Свои
+Your bar	Ваша панель
+looks	стилей
+Add to bar	Добавить на панель
+Remove from bar	Убрать с панели
+Not on your bar	Нет на вашей панели
+Not available on this PC	Недоступно на этом ПК
+Search widgets	Поиск виджетов
+Search settings	Поиск настроек
+Pick a look	Выберите внешний вид
+Pick a layout	Выберите раскладку
+You're all set	Всё готово
+Next	Далее
+Back	Назад
+Skip	Пропустить
+Start using it	Начать
+Live preview	Живой предпросмотр
+Advanced	Дополнительно
+Show the finer options	Показать подробные параметры
+Language	Язык
+Automatic follows the language of Windows. Changing it restarts StayBar	«Автоматически» — язык Windows. Смена перезапускает StayBar
+Volume	Громкость
+Brightness	Яркость
+Volume slider. Drag it, or scroll over it. Click the speaker to mute.	Ползунок громкости. Перетаскивайте его или прокручивайте над ним. Щёлкните динамик, чтобы выключить звук.
+Screen brightness for laptops and monitors that support it. Scroll or drag.	Яркость экрана для ноутбуков и мониторов, которые её поддерживают. Прокручивайте или перетаскивайте.
+{0} to choose from, {1} on your bar. Double-click one to add it.	{0} на выбор, {1} на вашей панели. Дважды щёлкните, чтобы добавить.
