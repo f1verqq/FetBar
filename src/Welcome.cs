@@ -18,7 +18,6 @@ namespace StayBar
         readonly BarForm bar;
         readonly Font hero, head, text, small;
         readonly List<KeyValuePair<RectangleF, Action>> hits = new List<KeyValuePair<RectangleF, Action>>();
-        readonly Dictionary<string, Bitmap> shots = new Dictionary<string, Bitmap>();
         public int Step;
         string preset = "balanced";
 
@@ -55,51 +54,6 @@ namespace StayBar
             Win.ForceForeground(Handle);
             Activate();
             RiseIn(220);
-        }
-
-        // ---- previews: the real bar, rendered with a theme or a layout, right half (widgets and clock) ----
-        Bitmap Shot(string key, Action setup)
-        {
-            Bitmap b;
-            if (shots.TryGetValue(key, out b)) return b;
-            string theme = Config.ThemeId;
-            List<string>[] zones = Config.Zones.Select(z => z.ToList()).ToArray();
-            Palette oldP = bar.U.P;
-            try
-            {
-                setup();
-                Config.ResolveAccent();
-                bar.U.P = Config.P; bar.U.Accent = Config.Accent;
-                b = Backdrop.OnStudio(() => bar.RenderPreview(Screen.PrimaryScreen.Bounds.Width));
-            }
-            catch (Exception ex) { Program.Log("Welcome preview: " + ex.Message); b = null; }
-            finally
-            {
-                Config.ThemeId = theme; Config.Zones = zones; Config.ResolveAccent();
-                bar.U.P = oldP; bar.U.Accent = Config.Accent;
-            }
-            if (b != null) shots[key] = b;
-            return b;
-        }
-
-        void DrawShot(Graphics g, Bitmap shot, RectangleF r)
-        {
-            using (GraphicsPath p = Gfx.Squircle(r, S(10)))
-            {
-                Region old = g.Clip;
-                g.SetClip(p, CombineMode.Intersect);
-                if (shot != null)
-                {
-                    float srcH = shot.Height * 0.62f, srcW = srcH * r.Width / r.Height;
-                    var src = new RectangleF(shot.Width - srcW - S(10), shot.Height - srcH, srcW, srcH);
-                    InterpolationMode im = g.InterpolationMode;
-                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    g.DrawImage(shot, r, src, GraphicsUnit.Pixel);
-                    g.InterpolationMode = im;
-                }
-                else using (var b = new SolidBrush(Color.FromArgb(30, 255, 255, 255))) g.FillRectangle(b, r);
-                g.Clip = old;
-            }
         }
 
         // A layout at a glance: its widgets' icons on a little dock (a full render would be too small to read).
@@ -168,7 +122,7 @@ namespace StayBar
                 {
                     string id = Looks[i];
                     var r = new RectangleF(pad + i * (cw + S(16)), top, cw, S(196));
-                    Card(g, r, Config.ThemeId == id, delegate { Config.ThemeId = id; Config.ResolveAccent(); bar.ApplyConfig(); shots.Clear(); Invalidate(); });
+                    Card(g, r, Config.ThemeId == id, delegate { Config.ThemeId = id; Config.ResolveAccent(); bar.ApplyConfig(); Invalidate(); });
                     // the theme's icon, not a picture of the bar
                     ThemeCard.Emblem(g, Look.Center(new RectangleF(r.X, r.Y + S(10), r.Width, S(120)), S(88)), id, bar.UiScale);
                     Palette p = Palette.Get(id);
@@ -272,8 +226,6 @@ namespace StayBar
         {
             if (disposing)
             {
-                foreach (Bitmap b in shots.Values) b.Dispose();
-                shots.Clear();
                 foreach (Font f in new[] { hero, head, text, small }) f.Dispose();
             }
             base.Dispose(disposing);

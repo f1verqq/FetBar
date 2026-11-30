@@ -236,8 +236,8 @@ namespace StayBar
     {
         public bool RoundTop = true, RoundBottom = true;
         public string Title;     // the row's name (search jumps to it)
-        public static float Scale = 1f;          // the Settings window's scale (set when it opens)
-        public static float Radius { get { return 12f * Scale; } }   // every card-level surface in Settings uses this
+        public static float UiScale = 1f;        // the Settings window's scale (set when it opens)
+        public static float Radius { get { return 12f * UiScale; } }   // every card-level surface in Settings uses this
         float flash;             // 1 = just found by search; fades out
         Timer flashTimer;
         public Card() { DoubleBuffered = true; BackColor = Theme.Card; }
@@ -374,7 +374,6 @@ namespace StayBar
     {
         public Palette Pal;
         public bool Selected;
-        public Bitmap Shot;   // unused: kept so old callers still compile
         readonly float sc;
         public ThemeCard(Palette p, float sc) { Pal = p; this.sc = sc; }
 
@@ -681,44 +680,6 @@ namespace StayBar
             title.Invalidate();
         }
 
-        // Each category has its own color and icon, so the shelf reads at a glance (the accent stays for actions).
-        public static Color Hue(string cat)
-        {
-            switch (cat)
-            {
-                case "Essentials": return Color.FromArgb(106, 168, 255);
-                case "Media": return Color.FromArgb(255, 107, 154);
-                case "System": return Color.FromArgb(91, 227, 160);
-                case "Network": return Color.FromArgb(77, 216, 240);
-                case "Time & weather": return Color.FromArgb(255, 182, 72);
-                case "Productivity": return Color.FromArgb(167, 139, 250);
-                case "Study": return Color.FromArgb(255, 138, 91);
-                case "Toggles": return Color.FromArgb(52, 209, 198);
-                case "Info": return Color.FromArgb(245, 213, 71);
-                case "Dev": return Color.FromArgb(155, 225, 93);
-                default: return Color.FromArgb(196, 201, 212);
-            }
-        }
-
-        public static string IconOf(string cat)
-        {
-            switch (cat)
-            {
-                case "Essentials": return "home";
-                case "Media": return "music";
-                case "System": return "chip";
-                case "Network": return "wifi";
-                case "Time & weather": return "sun";
-                case "Productivity": return "checklist";
-                case "Study": return "cap";
-                case "Toggles": return "sliders";
-                case "Info": return "info";
-                case "Dev": return "code";
-                case "Custom": return "wand";
-                default: return "apps";
-            }
-        }
-
         public static bool IsOn(Widget w) { return Config.HasWidget(w.Id); }
 
         public void Select(Widget w)
@@ -978,7 +939,6 @@ namespace StayBar
             }
             bool on = GalleryForm.IsOn(W), avail = W.Available, chosen = owner.Selected == W;
             if (pw == 0) pw = owner.PreviewWidth(W);
-            Color hue = GalleryForm.Hue(W.Category);
             float lift = hot && avail ? S(2) : 0;
             int artH = (int)S(60);
             float stageY = S(10) - lift;
@@ -1063,7 +1023,6 @@ namespace StayBar
         readonly GalleryForm owner; readonly float sc;
         readonly Font name, body, label, small, button;
         readonly List<KeyValuePair<RectangleF, Action>> hits = new List<KeyValuePair<RectangleF, Action>>();
-        static Bitmap wall; static Size wallFor;
 
         public GalleryInspector(GalleryForm owner, float sc)
         {
@@ -1097,34 +1056,6 @@ namespace StayBar
 
         bool Over(RectangleF r) { return hot && r.Contains(PointToClient(Cursor.Position)); }
 
-        // Your wallpaper, sharp, cut to fill the stage (its bottom edge, where a bar sits).
-        static Bitmap Wall(Size size)
-        {
-            if (wall != null && wallFor == size) return wall;
-            if (wall != null) { wall.Dispose(); wall = null; }
-            var bmp = new Bitmap(Math.Max(1, size.Width), Math.Max(1, size.Height));
-            using (Graphics g = Graphics.FromImage(bmp))
-            {
-                Image src = null;
-                try { string p = WallpaperColor.WallpaperPath(); if (p != null) using (var fs = new System.IO.FileStream(p, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite)) src = Image.FromStream(fs); } catch { src = null; }
-                if (src != null)
-                {
-                    float k = Math.Max(size.Width / (float)src.Width, size.Height / (float)src.Height) * 1.15f;
-                    float w = src.Width * k, h = src.Height * k;
-                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    g.DrawImage(src, (size.Width - w) / 2f, size.Height - h, w, h);
-                    src.Dispose();
-                }
-                else
-                {
-                    Color c = WallpaperColor.Average.HasValue ? WallpaperColor.Average.Value : Color.FromArgb(60, 80, 120);
-                    using (var lb = new LinearGradientBrush(new Rectangle(0, 0, bmp.Width, bmp.Height), Theme.Lighten(c, 0.25f), Theme.Darken(c, 0.35f), 70f)) g.FillRectangle(lb, 0, 0, bmp.Width, bmp.Height);
-                }
-            }
-            wall = bmp; wallFor = size;
-            return bmp;
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = Prep(e);
@@ -1132,7 +1063,6 @@ namespace StayBar
             Widget w = owner.Selected;
             if (w == null) return;
             bool on = GalleryForm.IsOn(w), avail = w.Available;
-            Color hue = GalleryForm.Hue(w.Category);
             float pad = S(20), x = pad, cw = Width - pad * 2;
 
             // the sheet: a lighter pane of glass with a bright top hairline and a soft shadow

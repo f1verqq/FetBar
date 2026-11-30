@@ -292,6 +292,7 @@ namespace StayBar
         static readonly Dictionary<string, T> map = new Dictionary<string, T>();
         const float Ms = 260f;
         public static bool Off;   // --selftest renders: no motion
+        public static string LastName = "";   // debug.perf: the value that started the last ease
 
         public static float Of(string key, float target, float range)
         {
@@ -303,6 +304,7 @@ namespace StayBar
                 bool big = Math.Abs(target - t.Cur) >= Math.Abs(range) * 0.03f;
                 if (Off || !Config.Animations || !big || Energy.Low) { t.From = t.To = t.Cur = target; return target; }
                 t.From = t.Cur; t.To = target; t.Start = now;
+                LastName = key;
                 BarForm.AnimateAll();
             }
             if (t.Cur != t.To)
@@ -366,30 +368,70 @@ namespace StayBar
             using (GraphicsPath bp = Gfx.RoundPath(br, rad, p.Continuous)) g.DrawPath(pen, bp);
         }
 
+        // The aurora: three soft lights drifting behind the tiles. Three bar-wide path gradients cost ~8 ms a
+        // paint (GDI+ is slow at them), so they are drawn at a quarter of the size, stretched once into a cached
+        // layer and blitted; the layer is redrawn when the drift has moved on (every 4 s; it takes minutes to
+        // cross the bar) or the bar changed size. Paint cost: ~0.3 ms instead of ~8.
+        static readonly Dictionary<string, KeyValuePair<long, Bitmap>> auroraCache = new Dictionary<string, KeyValuePair<long, Bitmap>>();
+
+        public static long AuroraStep { get { return Svc.Demo || Energy.Low ? 0 : Environment.TickCount / 4000; } }
+
         static void AuroraLight(Graphics g, Rectangle s, Palette p)
         {
-            double t = Svc.Demo || Energy.Low ? 0 : Environment.TickCount / 1000.0;   // Low energy: the light stands still
-            for (int i = 0; i < p.Aurora.Length; i++)
+            string key = s.Width + "x" + s.Height + "|" + p.Id;
+            long step = AuroraStep;
+            KeyValuePair<long, Bitmap> c;
+            if (!auroraCache.TryGetValue(key, out c) || c.Key != step || c.Value == null)
             {
-                float drift = (float)Math.Sin(t * 0.045 + i * 2.1) * 0.07f;
-                float cx = s.X + s.Width * (0.16f + 0.34f * i + drift);
-                float rx = Math.Max(s.Height * 3f, s.Width * 0.34f), ry = s.Height * 1.25f;
-                float cy = s.Y + s.Height * (0.62f + 0.18f * (float)Math.Sin(t * 0.06 + i));
-                using (var path = new GraphicsPath())
+                if (c.Value != null) c.Value.Dispose();
+                if (auroraCache.Count > 6) { foreach (var v in auroraCache.Values) if (v.Value != null) v.Value.Dispose(); auroraCache.Clear(); }
+                c = new KeyValuePair<long, Bitmap>(step, AuroraLayer(s.Size, p, step * 4.0));
+                auroraCache[key] = c;
+            }
+            g.DrawImageUnscaled(c.Value, s.X, s.Y);
+        }
+
+        static Bitmap AuroraLayer(Size size, Palette p, double t)
+        {
+            int sw = Math.Max(1, size.Width / 4), sh = Math.Max(1, size.Height / 4);
+            var small = new Bitmap(sw, sh, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using (Graphics sg = Graphics.FromImage(small))
+            {
+                sg.SmoothingMode = SmoothingMode.AntiAlias;
+                var s = new Rectangle(0, 0, sw, sh);
+                for (int i = 0; i < p.Aurora.Length; i++)
                 {
-                    path.AddEllipse(cx - rx, cy - ry, rx * 2, ry * 2);
-                    using (var pb = new PathGradientBrush(path))
+                    float drift = (float)Math.Sin(t * 0.045 + i * 2.1) * 0.07f;
+                    float cx = s.X + s.Width * (0.16f + 0.34f * i + drift);
+                    float rx = Math.Max(s.Height * 3f, s.Width * 0.34f), ry = s.Height * 1.25f;
+                    float cy = s.Y + s.Height * (0.62f + 0.18f * (float)Math.Sin(t * 0.06 + i));
+                    using (var path = new GraphicsPath())
                     {
-                        pb.CenterColor = Color.FromArgb(118, p.Aurora[i]);
-                        pb.SurroundColors = new[] { Color.FromArgb(0, p.Aurora[i]) };
-                        var blend = new Blend(3);
-                        blend.Factors = new[] { 0f, 0.55f, 1f };
-                        blend.Positions = new[] { 0f, 0.45f, 1f };
-                        pb.Blend = blend;
-                        g.FillPath(pb, path);
+                        path.AddEllipse(cx - rx, cy - ry, rx * 2, ry * 2);
+                        using (var pb = new PathGradientBrush(path))
+                        {
+                            pb.CenterColor = Color.FromArgb(118, p.Aurora[i]);
+                            pb.SurroundColors = new[] { Color.FromArgb(0, p.Aurora[i]) };
+                            var blend = new Blend(3);
+                            blend.Factors = new[] { 0f, 0.55f, 1f };
+                            blend.Positions = new[] { 0f, 0.45f, 1f };
+                            pb.Blend = blend;
+                            sg.FillPath(pb, path);
+                        }
                     }
                 }
             }
+            var layer = new Bitmap(Math.Max(1, size.Width), Math.Max(1, size.Height), System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using (Graphics lg = Graphics.FromImage(layer))
+            using (var ia = new System.Drawing.Imaging.ImageAttributes())
+            {
+                ia.SetWrapMode(WrapMode.TileFlipXY);   // no dark fringe at the edges when stretched
+                lg.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                lg.PixelOffsetMode = PixelOffsetMode.Half;
+                lg.DrawImage(small, new Rectangle(0, 0, layer.Width, layer.Height), 0, 0, sw, sh, GraphicsUnit.Pixel, ia);
+            }
+            small.Dispose();
+            return layer;
         }
     }
 }

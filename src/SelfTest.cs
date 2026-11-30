@@ -239,7 +239,15 @@ namespace StayBar
                 sb.AppendLine(string.Format("{0,-30} pinned={1,-5} folder={2,-5} windows={3} icon={4} launch={5}",
                     g.Name, g.Pinned, g.IsFolder, g.Windows.Count, g.Icon != null ? g.Icon.Width + "px" : "none", g.LaunchPath));
             int width = Screen.PrimaryScreen.Bounds.Width;
-            if (what == "bench") { bar.RenderPreview(width).Dispose(); Bench(bar, width); return 0; }
+            if (what == "bench" || (what != null && what.StartsWith("bench:")))
+            {
+                // bench:<theme>:<style>, e.g. bench:aurora:dock, measures that look instead of the defaults
+                string[] bp = what.Split(':');
+                if (bp.Length > 1) { Config.ThemeId = bp[1]; Config.ResolveAccent(); }
+                if (bp.Length > 2) Config.Style = bp[2];
+                bar.U.P = Config.P; bar.U.Accent = Config.Accent; bar.U.Build(bar.U.Scale);
+                bar.RenderPreview(width).Dispose(); Bench(bar, width); return 0;
+            }
             if (what == "wbench") { WidgetBench(bar); return 0; }   // the render makes the glass frame the paint uses
             using (Bitmap bmp = bar.RenderPreview(width)) bmp.Save(Out("selftest.png"), ImageFormat.Png);
 
@@ -537,7 +545,8 @@ namespace StayBar
                     Config.Style = st; Config.GlassQuality = "high";
                     bar.U.Build(bar.U.Scale);
                     Bitmap shot = bar.RenderPreview(width);
-                    rows.Add(new KeyValuePair<string, Bitmap>("Liquid Glass, High, " + (st == "dock" ? "dock" : "bar") + ", over a " + b.Key + " backdrop (ink: " + (bar.PreviewLuma > 0.62f ? "dark" : "light") + ", brightness behind " + bar.PreviewLuma.ToString("0.00") + ")", shot));
+                    float luma = bar.PreviewLuma;
+                    rows.Add(new KeyValuePair<string, Bitmap>("Liquid Glass, High, " + (st == "dock" ? "dock" : "bar") + ", over a " + b.Key + " backdrop (ink: " + (luma > 0.62f ? "dark" : "light") + ", brightness behind " + luma.ToString("0.00") + ")", shot));
                 }
                 Config.Style = "dock"; Config.GlassQuality = "standard";
                 bar.U.Build(bar.U.Scale);

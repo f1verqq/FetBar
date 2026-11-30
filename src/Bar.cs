@@ -192,7 +192,7 @@ namespace StayBar
             hoverTimer.Tick += delegate { HoverTick(); };
             liveTimer = new System.Windows.Forms.Timer();
             liveTimer.Interval = 100;
-            liveTimer.Tick += delegate { if (shown) Invalidate(); };
+            liveTimer.Tick += delegate { if (shown) { Invalidate(); Why("live"); } };
         }
 
         System.Windows.Forms.Timer liveTimer;   // only while a widget needs fast repaints (stopwatch, level meter)
@@ -239,7 +239,7 @@ namespace StayBar
         public static void Poke()
         {
             if (Interlocked.Exchange(ref poked, 1) == 1) return;
-            Post(delegate { poked = 0; foreach (BarForm b in All) if (b.shown) b.Invalidate(); });
+            Post(delegate { poked = 0; foreach (BarForm b in All) if (b.shown) { if (Energy.Low) b.InvalidateChanged(); else b.RepaintIfChanged("poke"); } });
         }
 
         public static void RefreshLook() { BarForm b = Instance; if (b != null && !b.selfTest) b.ApplyConfig(); }
@@ -827,7 +827,7 @@ namespace StayBar
                 refreshQueued = false;
                 RefreshGroups();
                 if (Math.Abs(TargetWidth() - curW) > 0.5f || LayoutChanged()) Animate();
-                if (shown) Invalidate();
+                if (shown) { Invalidate(); Why("windows"); }
             }));
         }
 
@@ -845,9 +845,9 @@ namespace StayBar
             RefreshGroups();
             bool wasFull = FullscreenApp;
             FullscreenApp = IsFullscreen(fg);
-            if (FullscreenApp != wasFull && Primary)
+            if (FullscreenApp != wasFull && Primary && Perf.On)
             {
-                // one line per change, so "the bar didn't hide in my game" can be read back from error.log
+                // with debug.perf on: one line per change, so "the bar didn't hide in my game" can be read back
                 Native.RECT fr; Native.GetWindowRect(fg, out fr);
                 Program.Log("Fullscreen " + (FullscreenApp ? "on" : "off") + ": " + Win.ClassOf(fg) + " " + fr.Left + "," + fr.Top + "," + fr.Right + "," + fr.Bottom + " (screen " + ScreenB + ")");
             }
@@ -889,7 +889,7 @@ namespace StayBar
                 bounceWindows.TryGetValue(kv.Key, out before);
                 if (g == null || g.Windows.Count > before || (DateTime.UtcNow - kv.Value).TotalSeconds > 2.6) { bounce.Remove(kv.Key); bounceWindows.Remove(kv.Key); }
             }
-            if (shown) { if (Energy.Low) InvalidateChanged(); else Invalidate(); }
+            if (shown) { if (Energy.Low) InvalidateChanged(); else RepaintIfChanged("tick"); }
             Perf.Add("tick", tickStart);
         }
 
@@ -906,8 +906,8 @@ namespace StayBar
             if (s.Kind != SlotKind.Widget) return s.Rect.ToString();
             string line = null;
             try { line = s.W.LineText(U); } catch { }
-            // widgets without a one-line text repaint every tick (one second in Low energy)
-            return line == null ? Environment.TickCount.ToString() : line + "|" + s.Rect;
+            // widgets without a one-line text: once a second at most
+            return line == null ? (Environment.TickCount / 1000).ToString() + "|" + s.Rect : line + "|" + s.Rect;
         }
 
         void InvalidateChanged()
@@ -930,9 +930,41 @@ namespace StayBar
             if (!dirty.IsEmpty) Invalidate(dirty);
         }
 
+        // ---------- Balanced: the periodic repaint is skipped when nothing on the bar changed ----------
+        // The bar used to repaint fully twice a second (and on every service poke) even when it looked the same.
+        // A cheap signature of everything a paint shows decides; a full repaint still happens every 5 s.
+        string lastBarSig;
+        DateTime lastFullAt = DateTime.MinValue;
+
+        string BarSig()
+        {
+            var sb = new System.Text.StringBuilder(256);
+            IntPtr active = CurrentActive();
+            foreach (Slot s in slots) { sb.Append(SigOf(s, active)); sb.Append(';'); }
+            sb.Append(Material.AuroraStep).Append('|').Append(Widget.OptGeneration).Append('|').Append(backBright).Append('|');
+            sb.Append(Config.Seconds ? DateTime.Now.Second : DateTime.Now.Minute).Append('|');
+            // the graphs move with each new sample even when the rounded number stays the same
+            sb.Append(Sys.CpuH.Count).Append(Last(Sys.CpuH)).Append(Last(Sys.RamH)).Append(Last(Sys.GpuH)).Append(Last(Sys.DownH)).Append(Last(Sys.UpH));
+            return sb.ToString();
+        }
+
+        static float Last(History h) { return h.Data[h.Data.Length - 1]; }
+
+        void RepaintIfChanged(string why)
+        {
+            string sig = BarSig();
+            if (sig == lastBarSig && (DateTime.UtcNow - lastFullAt).TotalSeconds < 5) return;
+            lastBarSig = sig; lastFullAt = DateTime.UtcNow;
+            Invalidate();
+            Why(why);
+        }
+
         // perf.log: CPU of this process (% of one core) and memory, every 30 s with the timings
         TimeSpan perfCpu;
         DateTime perfAt = DateTime.MinValue;
+        // --- debug.perf: counts why the bar repainted, in perf.log ---
+        static void Why(string reason) { if (Perf.On) Perf.Add("why " + reason, Stopwatch.GetTimestamp()); }
+
         void PerfSample()
         {
             if (!Perf.On || (DateTime.UtcNow - perfAt).TotalSeconds < 30) return;
@@ -989,7 +1021,7 @@ namespace StayBar
                 if (!anim) { n = target; v = 0; }
                 if (!moving && target == 0f) { hoverAnim.Remove(k); hoverVel.Remove(k); }
                 else { hoverAnim[k] = n; hoverVel[k] = v; }
-                if (n != cur) repaint = true;
+                if (n != cur) { repaint = true; Why("hover"); }
                 if (moving) busy = true;
             }
 
@@ -1010,13 +1042,13 @@ namespace StayBar
 
             bool overApps = hoverKey != null && hoverKey.StartsWith("app:") && !dragging && !editMode;
             float mt = overApps ? 1f : 0f;
-            if (magnify != mt) { magnify = anim ? Approach(magnify, mt, 0.22f) : mt; repaint = true; if (magnify != mt) busy = true; }
+            if (magnify != mt) { magnify = anim ? Approach(magnify, mt, 0.22f) : mt; repaint = true; Why("magnify"); if (magnify != mt) busy = true; }
 
             float rt = revealTarget ? 1f : 0f;
             if (reveal != rt)
             {
                 reveal = anim ? Approach(reveal, rt, revealTarget ? 0.2f : 0.24f) : rt;
-                moved = true;
+                moved = true; Why("reveal");
                 if (reveal != rt) busy = true;
             }
 
@@ -1024,11 +1056,11 @@ namespace StayBar
             if (curW != tw)
             {
                 curW = !anim || Math.Abs(tw - curW) < 1f ? tw : curW + (tw - curW) * 0.3f;
-                moved = true;
+                moved = true; Why("width");
                 if (curW != tw) busy = true;
             }
 
-            if (StepSlots(anim)) { repaint = true; busy = true; }
+            if (StepSlots(anim)) { repaint = true; busy = true; Why("slots"); }
             if (dragging) busy = true;
 
             float dimT = dimTarget ? 1f : 0f;
@@ -1041,7 +1073,7 @@ namespace StayBar
             {
                 busy = true;
                 // Pulses only need ~30 fps; skip frames to keep CPU low.
-                if ((DateTime.UtcNow - lastAnimPaint).TotalMilliseconds >= 32) repaint = true;
+                if ((DateTime.UtcNow - lastAnimPaint).TotalMilliseconds >= 32) { repaint = true; Why(Tween.Busy ? "tween:" + Tween.LastName : bounce.Count > 0 ? "bounce" : "held"); }
             }
 
             // Paint first, then move the glass, so the shape and its blur change in the same frame.
@@ -1187,7 +1219,7 @@ namespace StayBar
             string cls = Win.ClassOf(fg);
             if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd") return false;
             // Windows' own overlays (Alt+Tab, Task View, Start, Search) cover the screen but are not a game or video
-            if (cls == "XamlExplorerHostIslandWindow" || cls == "MultitaskingViewFrame" || cls == "ForegroundStaging" || cls.StartsWith("TaskSwitcher", StringComparison.Ordinal)) return false;
+            if (cls == "XamlExplorerHostIslandWindow" || cls == "MultitaskingViewFrame" || cls == "ForegroundStaging" || cls == "Windows.UI.Core.CoreWindow" || cls.StartsWith("TaskSwitcher", StringComparison.Ordinal)) return false;
             if (IsShellPopup(fg)) return false;
             Native.RECT r;
             if (!Native.GetWindowRect(fg, out r)) return false;
@@ -2159,14 +2191,20 @@ namespace StayBar
                 if (partial) Perf.Add("paint.partial", t0);
             }
             Perf.Add("paint", t0);
+            long tp = Stopwatch.GetTimestamp();
             surface.Present(hwnd, (byte)Math.Round(255 * (1 - dimAmount * (1 - Config.DimOpacity / 100f))));
             SyncGlass();
+            Perf.Add("present", tp);
         }
 
         public void PaintBar(Graphics g, Size size)
         {
+            long tb = Stopwatch.GetTimestamp();
             PaintBack(g, size);
+            Perf.Add("paint.back", tb);
+            tb = Stopwatch.GetTimestamp();
             PaintFront(g, size);
+            Perf.Add("paint.front", tb);
         }
 
         // The bar's own surface: the glass (or solid fill), its light and the dock's shape.

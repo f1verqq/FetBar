@@ -55,7 +55,7 @@ namespace StayBar
         {
             this.bar = bar;
             sc = bar.UiScale;
-            Card.Scale = sc;   // one card radius for the whole window, scaled with it
+            Card.UiScale = sc;   // one card radius for the whole window, scaled with it
             Text = "StayBar settings";
             ShowIcon = false;
             FormBorderStyle = FormBorderStyle.Sizable;

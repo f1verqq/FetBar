@@ -107,6 +107,7 @@ namespace StayBar
 
         // ---- per-copy options: settings.txt "w.<key>.<name>=value", cached until something changes ----
         static int optGen = 1;
+        public static int OptGeneration { get { return optGen; } }   // the bar repaints when any option changed
         int myGen;
         Dictionary<string, string> opts;
 
