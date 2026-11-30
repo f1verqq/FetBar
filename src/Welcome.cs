@@ -70,7 +70,7 @@ namespace StayBar
                 setup();
                 Config.ResolveAccent();
                 bar.U.P = Config.P; bar.U.Accent = Config.Accent;
-                b = bar.RenderPreview(Screen.PrimaryScreen.Bounds.Width);
+                b = Backdrop.OnStudio(() => bar.RenderPreview(Screen.PrimaryScreen.Bounds.Width));
             }
             catch (Exception ex) { Program.Log("Welcome preview: " + ex.Message); b = null; }
             finally
@@ -169,7 +169,8 @@ namespace StayBar
                     string id = Looks[i];
                     var r = new RectangleF(pad + i * (cw + S(16)), top, cw, S(196));
                     Card(g, r, Config.ThemeId == id, delegate { Config.ThemeId = id; Config.ResolveAccent(); bar.ApplyConfig(); shots.Clear(); Invalidate(); });
-                    DrawShot(g, Shot("look:" + id, delegate { Config.ThemeId = id; }), new RectangleF(r.X + S(10), r.Y + S(10), r.Width - S(20), S(120)));
+                    // the theme's icon, not a picture of the bar
+                    ThemeCard.Emblem(g, Look.Center(new RectangleF(r.X, r.Y + S(10), r.Width, S(120)), S(88)), id, bar.UiScale);
                     Palette p = Palette.Get(id);
                     Gfx.Text(g, p.Name, head, Ink, r.X + S(16), r.Y + S(140));
                     Gfx.TextIn(g, p.Blurb, small, Dim, new RectangleF(r.X + S(16), r.Y + S(162), r.Width - S(28), S(22)), Gfx.Left);

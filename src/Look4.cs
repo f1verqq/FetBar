@@ -213,7 +213,7 @@ namespace StayBar
             if (Style == "Grid")
             {
                 // the last four weeks as a small grid of days
-                if (cap) Gfx.TextIn(g, habit + (streak > 1 ? " · " + streak + " days" : ""), u.Tiny, u.Dim, new RectangleF(x, t.Y + u.F(1), w, th), Gfx.Left);
+                if (cap) Gfx.TextIn(g, habit + (streak > 1 ? ", " + streak + " days" : ""), u.Tiny, u.Dim, new RectangleF(x, t.Y + u.F(1), w, th), Gfx.Left);
                 float gy = t.Y + th + u.F(3), gh = t.Bottom - gy - u.F(2);
                 float cell = Math.Min(gh / 3f, w / 14f);
                 for (int i = 0; i < 28; i++)
@@ -227,7 +227,7 @@ namespace StayBar
             }
             float dot = u.F(11), gap = u.F(5);
             float y = t.Y + (t.Height - th - dot - u.F(4)) / 2f;
-            if (cap) Gfx.TextIn(g, habit + (streak > 1 ? " · " + streak + " days" : ""), u.Tiny, u.Dim, new RectangleF(x, y, w, th), Gfx.Left);
+            if (cap) Gfx.TextIn(g, habit + (streak > 1 ? ", " + streak + " days" : ""), u.Tiny, u.Dim, new RectangleF(x, y, w, th), Gfx.Left);
             float dy = y + th + u.F(4);
             int days = Math.Max(3, Math.Min(10, (int)((w + gap) / (dot + gap))));
             for (int i = 0; i < days; i++)
@@ -283,7 +283,7 @@ namespace StayBar
             Viz.CalendarPage(g, page, e.Start.ToString("ddd", CultureInfo.CurrentCulture), e.Start.Day.ToString(), u);
             float tx = page.Right + u.F(8);
             bool showCap = ShowLabel && Tier(r, u) > 0;
-            V.Pair(g, u, new RectangleF(tx, t.Y, t.Right - tx - u.F(8), t.Height), showCap ? When(e) + (e.Location.Length > 0 ? " · " + e.Location : "") : null, e.Title, u.Bold, u.Ink, 0);
+            V.Pair(g, u, new RectangleF(tx, t.Y, t.Right - tx - u.F(8), t.Height), showCap ? When(e) + (e.Location.Length > 0 ? ", " + e.Location : "") : null, e.Title, u.Bold, u.Ink, 0);
         }
     }
 

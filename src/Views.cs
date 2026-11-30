@@ -193,6 +193,7 @@ namespace StayBar
 
         public static void ArtHalo(Graphics g, RectangleF r, Image art, Color fallback, int alpha)
         {
+            alpha = (int)(alpha * 0.3f);   // a faint wash of the cover's colour, not a glow
             Bitmap h = HaloFor(art, fallback);
             if (h == null) return;
             Rectangle dst = Rectangle.Round(r);

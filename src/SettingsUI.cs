@@ -236,6 +236,8 @@ namespace StayBar
     {
         public bool RoundTop = true, RoundBottom = true;
         public string Title;     // the row's name (search jumps to it)
+        public static float Scale = 1f;          // the Settings window's scale (set when it opens)
+        public static float Radius { get { return 12f * Scale; } }   // every card-level surface in Settings uses this
         float flash;             // 1 = just found by search; fades out
         Timer flashTimer;
         public Card() { DoubleBuffered = true; BackColor = Theme.Card; }
@@ -266,7 +268,7 @@ namespace StayBar
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             float k = Math.Min(1f, flash * 1.6f);
-            Theme.StrokeRound(g, new RectangleF(1, 1, Width - 3, Height - 3), Math.Min(10, Height / 4f), Color.FromArgb((int)(230 * k), Config.Accent), 2f);
+            Theme.StrokeRound(g, new RectangleF(1, 1, Width - 3, Height - 3), Math.Min(Radius, Height / 4f), Color.FromArgb((int)(230 * k), Config.Accent), 2f);
         }
 
         protected override void Dispose(bool disposing) { if (disposing && flashTimer != null) flashTimer.Dispose(); base.Dispose(disposing); }
@@ -276,7 +278,7 @@ namespace StayBar
             Graphics g = e.Graphics;
             g.Clear(Parent != null ? Parent.BackColor : Theme.Window);
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            float rad = Math.Min(10, Height / 4f), w = Width - 1, h = Height - (RoundBottom ? 1 : 0);
+            float rad = Math.Min(Radius, Height / 4f), w = Width - 1, h = Height - (RoundBottom ? 1 : 0);
             using (var p = new GraphicsPath())
             {
                 float d = rad * 2;
@@ -330,7 +332,7 @@ namespace StayBar
             {
                 // the bar at its real width (narrower, it would crowd); the card shows its right-hand part
                 int w = Screen.FromHandle(bar.Handle).Bounds.Width;
-                Bitmap b = bar.RenderPreview(w);
+                Bitmap b = Backdrop.OnStudio(() => bar.RenderPreview(w));
                 if (bmp != null) bmp.Dispose();
                 bmp = b;
             }
@@ -345,7 +347,7 @@ namespace StayBar
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             var r = new RectangleF(0, 0, Width - 1, Height - 1);
-            using (GraphicsPath p = Theme.Round(r, 10 * sc))
+            using (GraphicsPath p = Theme.Round(r, Card.Radius))
             {
                 using (var b = new SolidBrush(Theme.Field)) g.FillPath(b, p);
                 if (bmp != null)
@@ -367,12 +369,12 @@ namespace StayBar
         protected override void Dispose(bool disposing) { if (disposing && bmp != null) { bmp.Dispose(); bmp = null; } base.Dispose(disposing); }
     }
 
-    // A small picture of a bar in one theme.
+    // A theme in the chooser: a small drawn icon of its material (no picture of the bar), its name and a few words.
     class ThemeCard : SmoothControl
     {
         public Palette Pal;
         public bool Selected;
-        public Bitmap Shot;
+        public Bitmap Shot;   // unused: kept so old callers still compile
         readonly float sc;
         public ThemeCard(Palette p, float sc) { Pal = p; this.sc = sc; }
 
@@ -380,51 +382,109 @@ namespace StayBar
         {
             Graphics g = Prep(e);
             var outer = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1);
-            Theme.FillRound(g, outer, 10 * sc, hot ? Theme.CardHover : Theme.Card);
-            var pic = new RectangleF(8 * sc, 8 * sc, Width - 16 * sc, Height - 40 * sc);
-            if (Shot != null) pic.Height = pic.Width * Shot.Height / Shot.Width;   // the whole bar keeps its own proportions
-            if (Shot != null)
+            using (GraphicsPath op = Gfx.Squircle(outer, Card.Radius))
+            using (var b = new SolidBrush(hot && !Selected ? Theme.CardHover : Theme.Card)) g.FillPath(b, op);
+            float d = Height - 24 * sc;
+            var icon = new RectangleF(12 * sc, (Height - d) / 2f, d, d);
+            Emblem(g, icon, Pal.Id, sc);
+            float tx = icon.Right + 12 * sc, tw = Width - tx - (Selected ? 34 : 12) * sc;
+            using (var nf = new Font(Faces.TextSemi, Gfx.Px(13.5f * sc), GraphicsUnit.Pixel))
+                Gfx.TextIn(g, Pal.Name, nf, Theme.Text, new RectangleF(tx, Height / 2f - 24 * sc, tw, 20 * sc), Gfx.Left);
+            using (var bf = new Font(Faces.Text, Gfx.Px(11.5f * sc), GraphicsUnit.Pixel))
+            using (var fmt = new StringFormat())
             {
-                // the real bar in this theme: its right half (widgets and clock), over the wallpaper
-                using (GraphicsPath sp = Theme.Round(pic, 10 * sc))
-                {
-                    Region old0 = g.Clip;
-                    g.SetClip(sp, CombineMode.Intersect);
-                    // the whole bar, small, like a tiny desktop: the render is scaled to the card's width and sits at its
-                    // bottom; the wallpaper above it continues from the render's top rows
-                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    g.DrawImage(Shot, pic, new RectangleF(0, 0, Shot.Width, Shot.Height), GraphicsUnit.Pixel);
-                    g.Clip = old0;
-                }
-                Gfx.TextIn(g, Pal.Name, Font, Theme.Text, new RectangleF(10 * sc, Height - 30 * sc, Width - 20 * sc, 24 * sc), Gfx.Left);
-                if (Selected) Theme.StrokeRound(g, RectangleF.Inflate(outer, -1, -1), 12 * sc, Config.Accent, 2f);
-                return;
+                fmt.Trimming = StringTrimming.Word; fmt.LineAlignment = StringAlignment.Near;
+                Gfx.TextIn(g, Pal.Blurb, bf, Theme.SubText, new RectangleF(tx, Height / 2f - 2 * sc, tw, 34 * sc), fmt);
             }
-            using (GraphicsPath pp = Theme.Round(pic, 7 * sc))
+            if (Selected)
             {
-                // a desktop in the wallpaper's own color, then the theme's glass, light and tiles
-                Color wall = WallpaperColor.Average.HasValue ? WallpaperColor.Average.Value : Color.FromArgb(70, 84, 110);
-                using (var lb = new LinearGradientBrush(pic, Theme.Lighten(wall, 0.25f), Theme.Darken(wall, 0.3f), 70f)) g.FillPath(lb, pp);
+                using (GraphicsPath op = Gfx.Squircle(RectangleF.Inflate(outer, -1, -1), Card.Radius - 1))
+                using (var pen = new Pen(Config.Accent, 2f)) g.DrawPath(pen, op);
+                float cd = 20 * sc;
+                var bd = new RectangleF(Width - cd - 12 * sc, (Height - cd) / 2f, cd, cd);
+                using (var b = new SolidBrush(Config.Accent)) g.FillEllipse(b, bd);
+                Icons.Draw(g, "check", Look.Center(bd, 11 * sc), Gfx.On(Config.Accent), Math.Max(1.5f, 1.8f * sc));
+            }
+        }
+
+        // The theme as an icon: a squircle of its material (clear lens, frost, aurora, graphite, black, porcelain,
+        // smoked amber) with a thin pill near the bottom for the bar, and a hairline rim brighter at the top.
+        public static void Emblem(Graphics g, RectangleF r, string id, float sc)
+        {
+            float rad = r.Width * 0.3f;
+            Color ink = Color.FromArgb(235, 255, 255, 255);
+            using (GraphicsPath p = Gfx.Squircle(r, rad))
+            {
                 Region old = g.Clip;
-                g.SetClip(pp, CombineMode.Intersect);
-                var barR = new RectangleF(pic.X, pic.Bottom - 26 * sc, pic.Width, 26 * sc);
-                using (var b = new SolidBrush(Pal.TintAt(Config.Darkness))) g.FillRectangle(b, barR);
-                Material.Surface(g, Rectangle.Round(barR), null, Pal, false);
-                float x = barR.X + 4 * sc;
-                float[] widths = { 20, 46, 30, 34 };
-                foreach (float w in widths)
+                g.SetClip(p, CombineMode.Intersect);
+                switch (id)
                 {
-                    var tr = new RectangleF(x, barR.Y + 3.5f * sc, w * sc, barR.Height - 7 * sc);
-                    Gfx.Tile(g, tr, Math.Min(5 * sc, Config.Radius * sc * 0.45f), Pal, Pal.AccentFor(Config.AccentCustom), 0, 1f);
-                    x += w * sc + 3 * sc;
+                    case "liquid":
+                        Fill(g, r, Color.FromArgb(150, 186, 228), Color.FromArgb(78, 112, 170));
+                        // a lens: a lighter disc with a bright edge, bending the light
+                        var lens = new RectangleF(r.X + r.Width * 0.18f, r.Y + r.Height * 0.1f, r.Width * 0.64f, r.Width * 0.64f);
+                        using (var lb = new LinearGradientBrush(lens, Color.FromArgb(120, 255, 255, 255), Color.FromArgb(10, 255, 255, 255), 90f)) g.FillEllipse(lb, lens);
+                        using (var pen = new Pen(Color.FromArgb(150, 255, 255, 255), Math.Max(1f, 1.2f * sc))) g.DrawArc(pen, lens, 200, 140);
+                        break;
+                    case "glass":
+                        Fill(g, r, Color.FromArgb(128, 138, 158), Color.FromArgb(74, 82, 100));
+                        // frost: a fine grain of light
+                        var rnd = new Random(7);
+                        using (var b = new SolidBrush(Color.FromArgb(40, 255, 255, 255)))
+                            for (int i = 0; i < 70; i++) { float s = Math.Max(1f, sc); g.FillRectangle(b, r.X + (float)rnd.NextDouble() * r.Width, r.Y + (float)rnd.NextDouble() * r.Height, s, s); }
+                        break;
+                    case "aurora":
+                        Fill(g, r, Color.FromArgb(30, 32, 52), Color.FromArgb(14, 15, 26));
+                        // two ribbons of light across a dark sky
+                        Ribbon(g, r, 0.42f, Color.FromArgb(105, 90, 220, 170), 0.12f);
+                        Ribbon(g, r, 0.6f, Color.FromArgb(95, 160, 120, 250), 0.09f);
+                        break;
+                    case "graphite":
+                        Fill(g, r, Color.FromArgb(66, 68, 74), Color.FromArgb(52, 54, 60));
+                        break;
+                    case "midnight":
+                        Fill(g, r, Color.FromArgb(10, 10, 12), Color.FromArgb(4, 4, 6));
+                        break;
+                    case "light":
+                        Fill(g, r, Color.FromArgb(252, 252, 253), Color.FromArgb(228, 230, 236));
+                        ink = Color.FromArgb(200, 40, 44, 52);
+                        break;
+                    case "neon":
+                        Fill(g, r, Color.FromArgb(96, 62, 42), Color.FromArgb(40, 28, 22));
+                        using (var lb = new LinearGradientBrush(new RectangleF(r.X, r.Y, r.Width, r.Height * 0.5f), Color.FromArgb(70, 255, 170, 90), Color.FromArgb(0, 255, 170, 90), 90f))
+                            g.FillRectangle(lb, r.X, r.Y, r.Width, r.Height * 0.5f);
+                        break;
+                    default:
+                        Fill(g, r, Color.FromArgb(80, 86, 100), Color.FromArgb(44, 48, 58));
+                        break;
                 }
-                Theme.FillRound(g, new RectangleF(barR.X + 9 * sc, barR.Y + 9 * sc, 9 * sc, 9 * sc), 2.5f * sc, Pal.AccentFor(Config.AccentCustom));
-                using (var f = new Font(Faces.FigSemi, Gfx.Px(9.5f * sc), GraphicsUnit.Pixel))
-                Gfx.TextIn(g, "12:30", f, Pal.Ink, new RectangleF(x - 37 * sc, barR.Y, 34 * sc, barR.Height), Theme.Center);
+                // the bar: a thin pill near the bottom
+                var bar = new RectangleF(r.X + r.Width * 0.18f, r.Bottom - r.Height * 0.27f, r.Width * 0.64f, Math.Max(3f, r.Height * 0.11f));
+                using (GraphicsPath bp = Gfx.Squircle(bar, bar.Height / 2f))
+                using (var b = new SolidBrush(Color.FromArgb(id == "light" ? 60 : 70, ink))) g.FillPath(b, bp);
                 g.Clip = old;
+                bool dark = id != "light";
+                using (var lb = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2),
+                           Color.FromArgb(dark ? (id == "midnight" ? 170 : 110) : 60, dark ? Color.White : Color.Black),
+                           Color.FromArgb(dark ? 24 : 30, dark ? Color.White : Color.Black), 90f))
+                using (var pen = new Pen(lb, 1f)) g.DrawPath(pen, p);
             }
-            Gfx.TextIn(g, Pal.Name, Font, Theme.Text, new RectangleF(10 * sc, Height - 30 * sc, Width - 20 * sc, 24 * sc), Gfx.Left);
-            if (Selected) Theme.StrokeRound(g, RectangleF.Inflate(outer, -1, -1), 10 * sc, Config.Accent, 2f);
+        }
+
+        static void Fill(Graphics g, RectangleF r, Color top, Color bottom)
+        {
+            using (var lb = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2), top, bottom, 90f)) g.FillRectangle(lb, r);
+        }
+
+        static void Ribbon(Graphics g, RectangleF r, float y, Color c, float thick)
+        {
+            using (var path = new GraphicsPath())
+            {
+                float h = r.Height * thick;
+                path.AddBezier(r.X - r.Width * 0.1f, r.Y + r.Height * (y + 0.12f), r.X + r.Width * 0.3f, r.Y + r.Height * (y - 0.2f),
+                               r.X + r.Width * 0.65f, r.Y + r.Height * (y + 0.18f), r.Right + r.Width * 0.1f, r.Y + r.Height * (y - 0.08f));
+                using (var pen = new Pen(c, h) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawPath(pen, path);
+            }
         }
     }
 
@@ -449,6 +509,7 @@ namespace StayBar
         readonly List<GalleryHeading> heads = new List<GalleryHeading>();
         readonly Timer live;
         readonly Font rowFont;
+        Font nameFont;
         string category = "All";
         public Widget Selected;
         public Ui PreviewUi;
@@ -574,6 +635,7 @@ namespace StayBar
             foreach (GalleryHeading hd in heads) { shelf.Controls.Remove(hd); hd.Dispose(); }
             heads.Clear();
             int gap = S(4), margin = S(22), maxW = Math.Max(S(240), shelf.ClientSize.Width - S(44)), cardH = S(104);
+            if (nameFont == null) nameFont = new Font(Faces.TextSemi, Gfx.Px(12f * sc), GraphicsUnit.Pixel);
             int px = margin, y = S(4) + shelf.AutoScrollPosition.Y, count = 0;
             Widget first = null;
             foreach (string cat in category == "All" ? Widgets.Categories.ToArray() : new[] { category })
@@ -592,7 +654,7 @@ namespace StayBar
                 y += S(42);
                 foreach (Widget w in list)
                 {
-                    int cw = Math.Min(maxW, Math.Max(S(116), PreviewWidth(w) + S(40)));
+                    int cw = Math.Min(maxW, Math.Max(S(116), Math.Max(PreviewWidth(w) + S(40), (int)Gfx.TW(w.Name, nameFont) + S(28))));
                     if (px > margin && px + cw > margin + maxW) { px = margin; y += cardH + gap; }
                     var c = new GalleryCard(this, w, sc);
                     c.Font = rowFont;
@@ -717,8 +779,7 @@ namespace StayBar
                 int nominal = (int)Math.Round((size == "s" ? Math.Min(w.CompactWidth(uk), (int)Math.Round(w.Width(uk) * 0.8f)) : size == "l" ? w.Width(uk) * 1.3f : w.Width(uk)));
                 int fw = w.Fitted(uk, nominal);
                 var r = new Rectangle((int)Math.Round(box.X + (box.Width - fw) / 2f), (int)Math.Round(box.Y + (box.Height - uk.H) / 2f), fw, uk.H);
-                RectangleF tile = uk.Tile(r);
-                if (!w.Bare) Gfx.Tile(g, RectangleF.Inflate(tile, uk.F(4), 0), Math.Min(tile.Height / 2f, Math.Max(uk.Radius, tile.Height * 0.42f)), uk.P, uk.Accent, 0, 1f);
+                // just the widget, no tile behind it: in the gallery widgets lie straight on the glass
                 w.Paint(g, r, uk, new Point(-9999, -9999), 0);
             });
         }
@@ -804,7 +865,7 @@ namespace StayBar
         void Arrange()
         {
             boxes.Clear();
-            float pad = 14 * sc, gap = 4 * sc, total = 0, dot = 12 * sc;
+            float pad = 14 * sc, gap = 4 * sc, total = 0, dot = 0;
             foreach (string s in items) total += Gfx.TW(s, font) + pad * 2 + gap + (s == "All" ? 0 : dot);
             if (total > Width) pad = Math.Max(7 * sc, pad - (total - Width) / (items.Length * 2f));
             float x = 0;
@@ -848,19 +909,13 @@ namespace StayBar
                     using (GraphicsPath p = Gfx.Squircle(r, r.Height / 2f))
                     using (var b = new SolidBrush(Color.FromArgb(22, 255, 255, 255))) g.FillPath(b, p);
                 RectangleF tr = r;
-                if (items[i] != "All")
-                {
-                    float d = 7 * sc, dx = r.X + (r.Width - Gfx.TW(items[i], font) - 12 * sc) / 2f;
-                    using (var b = new SolidBrush(GalleryForm.Hue(items[i]))) g.FillEllipse(b, dx, r.Y + (r.Height - d) / 2f, d, d);
-                    tr = new RectangleF(r.X + 12 * sc, r.Y, r.Width - 12 * sc, r.Height);
-                }
                 Gfx.TextIn(g, items[i], font, i == sel ? Color.FromArgb(22, 24, 30) : i == over ? Theme.Text : Theme.SubText, tr, Theme.Center);
             }
         }
     }
 
-    // A widget on the shelf: the widget itself, glowing softly in its category's color, and its name.
-    // Pointing at it lifts it and brightens the glow; the chosen one gets a crisp ring of that color.
+    // A widget on the shelf: the widget itself (no tile, no glow) and its name. Pointing at it lifts it and
+    // brightens its name; the chosen one gets a short bar of its category's color under its name.
     // A round badge on its corner says it is on your bar (a check) or adds it (a plus, while you point at it).
     class GalleryCard : SmoothControl
     {
@@ -944,30 +999,8 @@ namespace StayBar
                 artKey = key;
             }
 
-            // its aura: a soft cloud of its category's color behind it, brighter while you point at it or pick it
-            var cloud = RectangleF.Inflate(tile, S(22), S(18));
-            int strength = !avail ? 22 : chosen ? 150 : hot ? 120 : 78;
-            using (var path = new GraphicsPath())
-            {
-                path.AddEllipse(cloud);
-                using (var pb = new PathGradientBrush(path))
-                {
-                    pb.CenterColor = Color.FromArgb(strength, hue);
-                    pb.SurroundColors = new[] { Color.FromArgb(0, hue) };
-                    pb.FocusScales = new PointF(0.45f, 0.2f);
-                    g.FillPath(pb, path);
-                }
-            }
-
             g.DrawImageUnscaled(art, 0, (int)Math.Round(stageY));
 
-            // the chosen one: a crisp ring of its color hugging the widget, a hair outside its edge
-            if (chosen && avail)
-            {
-                var ring = RectangleF.Inflate(tile, S(4), S(4));
-                using (GraphicsPath rp = Gfx.Squircle(ring, Math.Min(ring.Height / 2f, Math.Max(pu.Radius + S(4), ring.Height * 0.46f))))
-                using (var pen = new Pen(Color.FromArgb(235, hue), Math.Max(1.5f, S(2f)))) g.DrawPath(pen, rp);
-            }
             if (!avail)
                 using (var b = new SolidBrush(Color.FromArgb(130, 16, 17, 21))) g.FillRectangle(b, 0, 0, Width, tile.Bottom + S(8));
 
@@ -979,6 +1012,8 @@ namespace StayBar
                 float ty = Height - S(30);
                 Color ink = !avail ? Color.FromArgb(110, Theme.SubText) : chosen || hot ? Theme.Text : Theme.SubText;
                 Gfx.TextIn(g, W.Name, f, ink, new RectangleF(S(4), ty, Width - S(8), S(18)), fmt);
+                // the chosen one: a short bar of its category's colour under its name
+                if (chosen) Theme.FillRound(g, new RectangleF(Width / 2f - S(10), ty + S(21), S(20), S(3)), S(1.5f), Config.Accent);
             }
 
             // the badge on the widget's corner: a check when it is on your bar (a cross to take it off while you
@@ -1009,19 +1044,12 @@ namespace StayBar
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = Prep(e);
-            Color hue = GalleryForm.Hue(text);
+            // the category name and its count; no icon tile beside every heading (ai-design-check: no-icon-tile-heading)
             float d = 24 * sc, y0 = Height - 28 * sc;
-            var chip = new RectangleF(2 * sc, y0, d, d);
-            using (GraphicsPath p = Gfx.Squircle(chip, d * 0.32f))
-            {
-                using (var b = new SolidBrush(Color.FromArgb(46, hue))) g.FillPath(b, p);
-                using (var pen = new Pen(Color.FromArgb(70, hue), 1f)) g.DrawPath(pen, p);
-            }
-            Icons.Draw(g, GalleryForm.IconOf(text), Look.Center(chip, 14 * sc), hue);
             using (var f = new Font(Faces.TextSemi, Gfx.Px(15f * sc), GraphicsUnit.Pixel))
             using (var c = new Font(Faces.Text, Gfx.Px(12f * sc), GraphicsUnit.Pixel))
             {
-                float x = chip.Right + 10 * sc, y = y0 + (d - 20 * sc) / 2f;
+                float x = 4 * sc, y = y0 + (d - 20 * sc) / 2f;
                 Gfx.Text(g, text, f, Theme.Text, x, y);
                 Gfx.Text(g, count.ToString(), c, Color.FromArgb(130, Theme.SubText), x + Gfx.TW(text, f) + 8 * sc, y + 2 * sc);
             }
@@ -1109,9 +1137,9 @@ namespace StayBar
 
             // the sheet: a lighter pane of glass with a bright top hairline and a soft shadow
             var sheet = new RectangleF(S(2), S(2), Width - S(4), Height - S(8));
-            using (GraphicsPath sp = Gfx.Squircle(new RectangleF(sheet.X + S(2), sheet.Y + S(6), sheet.Width - S(4), sheet.Height), S(26)))
+            using (GraphicsPath sp = Gfx.Squircle(new RectangleF(sheet.X + S(2), sheet.Y + S(6), sheet.Width - S(4), sheet.Height), S(20)))
             using (var b = new SolidBrush(Color.FromArgb(40, 0, 0, 0))) g.FillPath(b, sp);
-            using (GraphicsPath p = Gfx.Squircle(sheet, S(26)))
+            using (GraphicsPath p = Gfx.Squircle(sheet, S(20)))
             {
                 using (var b = new SolidBrush(Color.FromArgb(18, 255, 255, 255))) g.FillPath(b, p);
                 using (var lb = new LinearGradientBrush(new RectangleF(sheet.X, sheet.Y - 1, sheet.Width, sheet.Height + 2), Color.FromArgb(64, 255, 255, 255), Color.FromArgb(6, 255, 255, 255), 90f))
@@ -1120,11 +1148,11 @@ namespace StayBar
 
             // the stage: a corner of your desktop with a slice of bar, the widget on it a little larger than life
             var stage = new RectangleF(S(10), S(10), Width - S(20), S(178));
-            using (GraphicsPath p = Gfx.Squircle(stage, S(18)))
+            using (GraphicsPath p = Gfx.Squircle(stage, S(12)))
             {
                 Region old = g.Clip;
                 g.SetClip(p, CombineMode.Intersect);
-                g.DrawImage(Wall(Size.Round(stage.Size)), stage.X, stage.Y);
+                Backdrop.Studio(g, Rectangle.Round(stage));
                 using (var vb = new LinearGradientBrush(stage, Color.FromArgb(0, 0, 0, 0), Color.FromArgb(90, 0, 0, 0), 90f)) g.FillRectangle(vb, stage);
                 float bh = owner.BarHeight * 1.2f + S(10);
                 var slice = new RectangleF(stage.X + S(14), stage.Bottom - bh - S(14), stage.Width - S(28), bh);
@@ -1138,19 +1166,6 @@ namespace StayBar
                     g.Clip = o2;
                     using (var pen = new Pen(Color.FromArgb(50, 255, 255, 255), 1f)) g.DrawPath(pen, bp);
                 }
-                // a glow of the widget's category color behind it, on the bar slice
-                using (var gp = new GraphicsPath())
-                {
-                    var glow = new RectangleF(slice.X + slice.Width * 0.18f, slice.Y - S(16), slice.Width * 0.64f, slice.Height + S(32));
-                    gp.AddEllipse(glow);
-                    using (var pb = new PathGradientBrush(gp))
-                    {
-                        pb.CenterColor = Color.FromArgb(avail ? 110 : 30, hue);
-                        pb.SurroundColors = new[] { Color.FromArgb(0, hue) };
-                        pb.FocusScales = new PointF(0.4f, 0.2f);
-                        g.FillPath(pb, gp);
-                    }
-                }
                 try { owner.RenderPreview(g, w, RectangleF.Inflate(slice, -S(6), -S(2)), 1.2f); } catch { }
                 g.Clip = old;
             }
@@ -1158,7 +1173,7 @@ namespace StayBar
             float y = stage.Bottom + S(18);
             Gfx.Text(g, w.Name, name, Theme.Text, x, y);
             y += S(30);
-            string status = w.Category + "   ·   " + (!avail ? "Not available on this PC" : on ? "On your bar" : "Not on your bar");
+            string status = (!avail ? "Not available on this PC" : on ? "On your bar" : "Not on your bar") + ", in " + w.Category;
             if (on && avail) using (var b = new SolidBrush(Gfx.Good)) g.FillEllipse(b, x, y + S(5), S(7), S(7));
             Gfx.Text(g, status, small, on && avail ? Theme.Text : Theme.SubText, x + (on && avail ? S(13) : 0), y);
             y += S(24);
@@ -1213,10 +1228,10 @@ namespace StayBar
                     var cell = new RectangleF(x + (i % cols) * (cellW + gap), y + (i / cols) * (cellH + gap), cellW, cellH);
                     if (cell.Bottom > btn.Y - S(8)) break;   // more looks than room: the rest live on the widget's settings page
                     bool isSel = i == sel, over = Over(cell);
-                    using (GraphicsPath p = Gfx.Squircle(cell, S(14)))
+                    using (GraphicsPath p = Gfx.Squircle(cell, S(12)))
                     {
                         using (var b = new SolidBrush(Color.FromArgb(isSel ? 30 : over ? 20 : 10, 255, 255, 255))) g.FillPath(b, p);
-                        if (isSel) using (var pen = new Pen(Color.FromArgb(230, hue), Math.Max(1.5f, S(1.5f)))) g.DrawPath(pen, p);
+                        if (isSel) using (var pen = new Pen(Color.FromArgb(230, Config.Accent), Math.Max(1.5f, S(1.5f)))) g.DrawPath(pen, p);
                     }
                     var art = new RectangleF(cell.X + S(4), cell.Y + S(2), cell.Width - S(8), cell.Height - S(20));
                     Region old = g.Clip;
@@ -1280,7 +1295,7 @@ namespace StayBar
         {
             try
             {
-                Bitmap full = owner.Bar.RenderPreview(Screen.FromHandle(owner.Bar.Handle).Bounds.Width);
+                Bitmap full = Backdrop.OnStudio(() => owner.Bar.RenderPreview(Screen.FromHandle(owner.Bar.Handle).Bounds.Width));
                 // the bar and a sliver of wallpaper above it
                 int top = Math.Max(0, full.Height - owner.BarHeight - (int)(26 * sc));
                 Bitmap b = full.Clone(new Rectangle(0, top, full.Width, full.Height - top), full.PixelFormat);
@@ -1494,7 +1509,7 @@ namespace StayBar
             {
                 RectangleF ln = lanes[z];
                 bool target = drag != null && dropZone == z;
-                using (GraphicsPath p = Gfx.Squircle(ln, S(14)))
+                using (GraphicsPath p = Gfx.Squircle(ln, Card.Radius))
                 {
                     using (var b = new SolidBrush(target ? Color.FromArgb(255, Theme.Lighten(Theme.Card, 0.06f)) : Theme.Card)) g.FillPath(b, p);
                     if (target) using (var pen = new Pen(Color.FromArgb(150, accent), 1.5f)) g.DrawPath(pen, p);
@@ -1593,6 +1608,36 @@ namespace StayBar
 
     static class Backdrop
     {
+        // A calm, neutral "studio" behind every picture of the bar in Settings, the gallery and the welcome:
+        // a slate gradient with two faint soft lights, so glass has something to show. Never your wallpaper.
+        public static void Studio(Graphics g, Rectangle r)
+        {
+            var st = g.Save();
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var lb = new LinearGradientBrush(new Rectangle(r.X, r.Y - 1, r.Width, r.Height + 2), Color.FromArgb(70, 78, 98), Color.FromArgb(30, 33, 44), 90f)) g.FillRectangle(lb, r);
+            Soft(g, new RectangleF(r.X - r.Width * 0.08f, r.Y - r.Height * 0.7f, r.Width * 0.62f, r.Height * 1.5f), Color.FromArgb(70, 140, 160, 210));
+            Soft(g, new RectangleF(r.X + r.Width * 0.52f, r.Y - r.Height * 0.3f, r.Width * 0.6f, r.Height * 1.2f), Color.FromArgb(40, 210, 190, 200));
+            g.Restore(st);
+        }
+
+        static void Soft(Graphics g, RectangleF e, Color c)
+        {
+            using (var path = new GraphicsPath())
+            {
+                path.AddEllipse(e);
+                using (var pb = new PathGradientBrush(path)) { pb.CenterColor = c; pb.SurroundColors = new[] { Color.FromArgb(0, c) }; g.FillPath(pb, path); }
+            }
+        }
+
+        // Renders a picture of the bar over the studio instead of the wallpaper.
+        public static Bitmap OnStudio(Func<Bitmap> render)
+        {
+            var old = SelfTest.BackdropOverride;
+            SelfTest.BackdropOverride = Studio;
+            try { return render(); }
+            finally { SelfTest.BackdropOverride = old; }
+        }
+
         static Bitmap cache;
         static Size cacheSize;
 
@@ -1674,6 +1719,14 @@ namespace StayBar
         }
 
         protected override void OnScroll(ScrollEventArgs se) { base.OnScroll(se); Invalidate(true); }
+
+        // Scrolling (the wheel too) moves the old pixels; the backdrop must stay put, so draw everything again.
+        // Without this every card's own copy of the backdrop stopped lining up with the panel's: visible squares.
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (m.Msg == 0x020A || m.Msg == 0x0115 || m.Msg == 0x0114) Invalidate(true);
+        }
     }
 
     // A glass search capsule: the magnifier and a borderless text box.

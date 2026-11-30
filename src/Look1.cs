@@ -176,12 +176,12 @@ namespace StayBar
                 return;
             }
             if (Style == "Outline") { Icons.Draw(g, "tiles", Look.Center(new RectangleF(r.X, r.Y, r.Width, r.Height), side * (1 + 0.06f * hover)), u.Ink); return; }
-            // panes: four squircle panes of accent glass that part a little on hover
+            // panes: four squircle panes in the ink (like every icon) that part a little on hover
             float sq = side * 0.455f;
             float gap = side - 2 * sq + side * 0.08f * Math.Max(0, hover);
             float total = 2 * sq + gap;
             float x0 = r.X + (r.Width - total) / 2f, y0 = r.Y + (r.Height - total) / 2f;
-            using (var b = new LinearGradientBrush(new RectangleF(x0, y0, total, total), Theme.Lighten(a, 0.4f), Theme.Darken(a, 0.05f), 55f))
+            using (var b = new SolidBrush(Color.FromArgb(235, u.Ink)))
                 for (int i = 0; i < 4; i++)
                 {
                     var q = new RectangleF(x0 + (i % 2) * (sq + gap), y0 + (i / 2) * (sq + gap), sq, sq);

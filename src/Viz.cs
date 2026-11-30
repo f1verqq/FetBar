@@ -155,8 +155,8 @@ namespace StayBar
             Font f = u.Tiny;
             float w = Gfx.TW(text, f) + u.F(10), h = f.GetHeight() + u.F(2);
             var r = new RectangleF(right - w, cy - h / 2f, w, h);
-            Theme.FillRound(g, r, h / 2f, Color.FromArgb(u.P.Light ? 30 : 40, c));
-            Gfx.TextIn(g, text, f, u.P.Light ? Theme.Darken(c, 0.3f) : Theme.Lighten(c, 0.15f), r, Gfx.Mid);
+            // the colour of the figure says up or down; no tinted pill behind it
+            Gfx.TextIn(g, text, f, u.P.Light ? Theme.Darken(c, 0.3f) : Theme.Lighten(c, 0.1f), r, Gfx.Mid);
             return w;
         }
 
@@ -179,20 +179,11 @@ namespace StayBar
             }
         }
 
-        // ---- a soft halo of color (album art, the moon, the sun) ----
+        // ---- (was) a soft halo of colour: now nothing ----
         public static void Halo(Graphics g, RectangleF r, Color c, int alpha)
         {
-            if (r.Width < 2 || r.Height < 2 || alpha <= 0) return;
-            using (var path = new GraphicsPath())
-            {
-                path.AddEllipse(r);
-                using (var pb = new PathGradientBrush(path))
-                {
-                    pb.CenterColor = Color.FromArgb(alpha, c);
-                    pb.SurroundColors = new[] { Color.FromArgb(0, c) };
-                    g.FillPath(pb, path);
-                }
-            }
+            // Glows read as decoration (and as "made by AI"): things stand on the glass without one.
+            // Kept as a call so the widgets that asked for one need no change.
         }
 
         // ---- the sun's path over today: a dotted arc above a horizon line, the sun where it is now ----
@@ -211,9 +202,8 @@ namespace StayBar
             float sx = arc.X + arc.Width / 2f + (float)Math.Cos(a) * arc.Width / 2f;
             float sy = arc.Y + arc.Height / 2f - (float)Math.Sin(a) * arc.Height / 2f;
             if (!day) sy = horizon + r.Height * 0.06f;
-            Color sun = day ? Color.FromArgb(255, 196, 64) : Color.FromArgb(u.P.Light ? 120 : 180, u.Ink);
+            Color sun = day ? u.Ink : Color.FromArgb(u.P.Light ? 120 : 160, u.Ink);
             float d = Math.Max(5f, r.Height * 0.2f);
-            if (day) Halo(g, new RectangleF(sx - d * 1.6f, sy - d * 1.6f, d * 3.2f, d * 3.2f), sun, 90);
             using (var b = new SolidBrush(sun)) g.FillEllipse(b, sx - d / 2f, sy - d / 2f, d, d);
         }
 
@@ -288,7 +278,8 @@ namespace StayBar
         // ---- a drawn note card: paper with a folded corner and ruled lines ----
         public static void NoteCard(Graphics g, RectangleF r, Ui u)
         {
-            Color paper = Color.FromArgb(255, 236, 196), fold = Color.FromArgb(230, 200, 140);
+            // a slip of paper in the ink, no yellow (the Sticky style is the yellow one, on purpose)
+            Color paper = Color.FromArgb(230, u.Ink), fold = Color.FromArgb(130, u.Ink);
             float k = r.Width * 0.3f, rad = Math.Max(2f, r.Width * 0.12f);
             using (var path = new GraphicsPath())
             {
@@ -299,10 +290,10 @@ namespace StayBar
                 path.AddArc(r.X, r.Bottom - rad * 2, rad * 2, rad * 2, 90, 90);
                 path.AddArc(r.X, r.Y, rad * 2, rad * 2, 180, 90);
                 path.CloseFigure();
-                using (var lb = new LinearGradientBrush(RectangleF.Inflate(r, 1, 1), paper, Color.FromArgb(246, 222, 170), 90f)) g.FillPath(lb, path);
+                using (var b = new SolidBrush(paper)) g.FillPath(b, path);
             }
             using (var b = new SolidBrush(fold)) g.FillPolygon(b, new[] { new PointF(r.Right - k, r.Y), new PointF(r.Right - k, r.Y + k), new PointF(r.Right, r.Y + k) });
-            using (var pen = new Pen(Color.FromArgb(110, 170, 120, 60), 1f))
+            using (var pen = new Pen(u.P.Light ? Color.FromArgb(140, 255, 255, 255) : Color.FromArgb(90, 0, 0, 0), 1f))
                 for (int i = 0; i < 3; i++)
                 {
                     float y = r.Y + r.Height * (0.42f + 0.18f * i);

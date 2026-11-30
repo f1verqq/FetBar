@@ -55,6 +55,7 @@ namespace StayBar
         {
             this.bar = bar;
             sc = bar.UiScale;
+            Card.Scale = sc;   // one card radius for the whole window, scaled with it
             Text = "StayBar settings";
             ShowIcon = false;
             FormBorderStyle = FormBorderStyle.Sizable;
@@ -656,24 +657,21 @@ namespace StayBar
             Section("Theme");
             if (!collecting)
             {
-                int cols = 4, gap = S(12);
-                int cw = (cardW - gap * (cols - 1)) / cols, ch = S(98);
+                int cols = 2, gap = S(10);
+                int cw = (cardW - gap * (cols - 1)) / cols, ch = S(76);
                 var cards = new List<ThemeCard>();
                 for (int i = 0; i < Palette.All.Count; i++)
                 {
                     Palette p = Palette.All[i];
                     var c = new ThemeCard(p, sc);
                     c.Font = rowFont;
-                    if (!Energy.Low) c.Shot = ThemeShot(p);   // Low energy: no live renders, the drawn sample
                     c.Selected = Config.ThemeId == p.Id;
                     c.SetBounds(S(30) + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch);
                     c.Click += delegate { Changing("Theme"); Config.ThemeId = p.Id; Apply(); foreach (ThemeCard o in cards) { o.Selected = o == c; o.Invalidate(); } };
                     cards.Add(c);
                     host.Controls.Add(c);
                 }
-                y += ((Palette.All.Count + cols - 1) / cols) * (ch + gap) + S(2);
-                AddText(Palette.Get(Config.ThemeId).Blurb, descFont, Theme.SubText, S(32), y);
-                y += S(26);
+                y += ((Palette.All.Count + cols - 1) / cols) * (ch + gap) + S(6);
             }
             else Row("Theme", "Liquid Glass, Frosted, Aurora, Matte, Midnight, Light or Ember", new Panel());
 
@@ -763,32 +761,6 @@ namespace StayBar
             Row("Space between items", null, SliderWith(0, 24, Config.TileGap, "px", v => Config.TileGap = v));
             Row("Inner padding", "Space above and below the items, and around the dock", SliderWith(0, 20, Config.TilePad >= 0 ? Config.TilePad : (Config.IsDock ? 6 : 5), "px", v => Config.TilePad = v));
             Row("Recycle Bin at the end of the dock", "Only for the floating dock: a thin line and the Recycle Bin close it off, like on a Mac", Toggle(Config.DockTrash, v => Config.DockTrash = v));
-        }
-
-        // A real render of the bar in a theme (its glass, islands and widgets), for the theme chooser.
-        static readonly Dictionary<string, Bitmap> shots = new Dictionary<string, Bitmap>();
-
-        Bitmap ThemeShot(Palette p)
-        {
-            string key = p.Id + "|" + Config.Style + "|" + Config.Hex(Config.AccentCustom) + "|" + Config.AccentMode;
-            Bitmap b;
-            if (shots.TryGetValue(key, out b)) return b;
-            string id = Config.ThemeId;
-            Palette old = bar.U.P;
-            try
-            {
-                Config.ThemeId = p.Id; Config.ResolveAccent();
-                bar.U.P = p; bar.U.Accent = Config.Accent;
-                // a narrow bar, so a small card still shows start, apps and the clock; cropped to the bar with a little margin
-                int rw = S(400);
-                Bitmap full = bar.RenderPreview(rw);
-                try { b = full.Clone(new Rectangle(Math.Max(0, (full.Width - rw) / 2 - S(10)), 0, Math.Min(full.Width, rw + S(20)), full.Height), full.PixelFormat); }
-                finally { full.Dispose(); }
-            }
-            catch (Exception ex) { Program.Log("Theme preview: " + ex.Message); b = null; }
-            finally { Config.ThemeId = id; Config.ResolveAccent(); bar.U.P = old; bar.U.Accent = Config.Accent; }
-            if (b != null) { if (shots.Count > 16) shots.Clear(); /* not disposed: theme cards on screen may still draw them; the GC frees them */ shots[key] = b; }
-            return b;
         }
 
         void BuildWidgets()

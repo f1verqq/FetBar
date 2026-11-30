@@ -78,7 +78,7 @@ namespace StayBar
                     var st = g.Save();
                     g.TranslateTransform(c.X, c.Y);
                     g.RotateTransform((float)(now * 8 % 360));
-                    using (var pen = new Pen(Color.FromArgb(200, 255, 205, 100), Math.Max(1.2f, rad * 0.16f)))
+                    using (var pen = new Pen(Color.FromArgb(200, u.Ink), Math.Max(1.2f, rad * 0.16f)))
                     {
                         pen.StartCap = pen.EndCap = LineCap.Round;
                         for (int i = 0; i < 8; i++)
@@ -88,7 +88,7 @@ namespace StayBar
                         }
                     }
                     g.Restore(st);
-                    using (var lb = new LinearGradientBrush(new RectangleF(c.X - rad, c.Y - rad, rad * 2, rad * 2), Color.FromArgb(255, 236, 140), Color.FromArgb(255, 186, 60), 60f)) g.FillEllipse(lb, c.X - rad, c.Y - rad, rad * 2, rad * 2);
+                    using (var sb = new SolidBrush(Color.FromArgb(kind == 0 ? 240 : 150, u.Ink))) g.FillEllipse(sb, c.X - rad, c.Y - rad, rad * 2, rad * 2);   // the sun in the ink, like every icon
                 }
                 else Viz.Moon(g, Look.Center(new RectangleF(c.X - ir.Width * 0.3f, c.Y - ir.Width * 0.3f, ir.Width * 0.6f, ir.Width * 0.6f), ir.Width * 0.42f), 0.35, 0.65, u);
             }
@@ -103,7 +103,7 @@ namespace StayBar
                     using (var path = new GraphicsPath())
                     {
                         Icons.CloudShape(path, ir.X + dx - ir.Width * 0.05f + i * ir.Width * 0.18f, ir.Y + ir.Height * (i == 0 ? 0.12f : -0.08f) + (kind == 1 ? ir.Height * 0.12f : 0), k);
-                        Color cl = kind == 7 ? Color.FromArgb(225, 150, 150, 175) : Color.FromArgb(i == 0 ? 245 : 170, 238, 242, 250);
+                        Color cl = Color.FromArgb(i == 0 ? 240 : 130, u.Ink);
                         using (var b = new SolidBrush(cl)) g.FillPath(b, path);
                     }
                 }
@@ -112,8 +112,8 @@ namespace StayBar
             {
                 bool snow = kind == 6;
                 var rnd = new Random(kind * 31);
-                using (var pen = new Pen(Color.FromArgb(200, 150, 200, 255), Math.Max(1f, u.F(1.2f))) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                using (var b = new SolidBrush(Color.FromArgb(230, 255, 255, 255)))
+                using (var pen = new Pen(Color.FromArgb(190, u.Ink), Math.Max(1f, u.F(1.2f))) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                using (var b = new SolidBrush(Color.FromArgb(230, u.Ink)))
                     for (int i = 0; i < 6; i++)
                     {
                         float px = ir.X + ir.Width * (0.2f + 0.6f * (float)rnd.NextDouble());
@@ -123,7 +123,7 @@ namespace StayBar
                         else g.DrawLine(pen, px, py, px - u.F(1.2f), py + u.F(4));
                     }
                 if (kind == 7)
-                    using (var bb = new SolidBrush(Color.FromArgb(255, 220, 90)))
+                    using (var bb = new SolidBrush(u.Ink))
                         g.FillPolygon(bb, new[] { new PointF(ir.X + ir.Width * 0.52f, ir.Y + ir.Height * 0.55f), new PointF(ir.X + ir.Width * 0.42f, ir.Y + ir.Height * 0.75f), new PointF(ir.X + ir.Width * 0.5f, ir.Y + ir.Height * 0.75f), new PointF(ir.X + ir.Width * 0.44f, ir.Y + ir.Height * 0.95f), new PointF(ir.X + ir.Width * 0.62f, ir.Y + ir.Height * 0.68f), new PointF(ir.X + ir.Width * 0.54f, ir.Y + ir.Height * 0.68f) });
             }
         }
@@ -815,16 +815,10 @@ namespace StayBar
             float nw = V.Num(g, num, u.Fig, u.Ink, x, y, 0.02f);
             Gfx.TextIn(g, "AQI · " + Level(d[0]), u.Tiny, u.Dim, new RectangleF(x + nw + u.F(6), y + (nh - th) / 2f + u.F(1), w - nw - u.F(6), th), Gfx.Left);
             var scale = new RectangleF(x, y + nh + u.F(4), w, bh);
-            using (GraphicsPath sp = Theme.Round(scale, bh / 2f))
-            using (var lb = new LinearGradientBrush(RectangleF.Inflate(scale, 1, 0), Color.Black, Color.Black, 0f))
-            {
-                var cb = new ColorBlend(5);
-                cb.Colors = new[] { LevelColor(10), LevelColor(30), LevelColor(50), LevelColor(70), LevelColor(90) };
-                cb.Positions = new[] { 0f, 0.25f, 0.5f, 0.75f, 1f };
-                lb.InterpolationColors = cb;
-                g.FillPath(lb, sp);
-            }
+            // a plain track filled to the level, in the level's one colour (a rainbow scale was decoration)
             float f = (float)Math.Max(0, Math.Min(1, d[0] / 100.0)), kd = bh + u.F(5);
+            Theme.FillRound(g, scale, bh / 2f, u.P.Track);
+            if (f > 0) Theme.FillRound(g, new RectangleF(scale.X, scale.Y, Math.Max(bh, scale.Width * f), bh), bh / 2f, lc);
             using (var b = new SolidBrush(Color.FromArgb(70, 0, 0, 0))) g.FillEllipse(b, scale.X + scale.Width * f - kd / 2f, scale.Y + bh / 2f - kd / 2f + 1, kd, kd);
             using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, scale.X + scale.Width * f - kd / 2f, scale.Y + bh / 2f - kd / 2f, kd, kd);
         }

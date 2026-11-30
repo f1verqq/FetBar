@@ -122,7 +122,7 @@ namespace StayBar
 
         public static readonly Color[] Accents =
         {
-            Color.FromArgb(56, 189, 248), Color.FromArgb(99, 140, 255), Color.FromArgb(167, 139, 250),
+            Color.FromArgb(64, 132, 246), Color.FromArgb(56, 189, 248), Color.FromArgb(167, 139, 250),
             Color.FromArgb(244, 114, 182), Color.FromArgb(251, 113, 133), Color.FromArgb(251, 146, 60),
             Color.FromArgb(250, 204, 21), Color.FromArgb(74, 222, 128), Color.FromArgb(45, 212, 191),
             Color.FromArgb(226, 232, 240),
@@ -1151,11 +1151,10 @@ namespace StayBar
         // kind: 0 clear, 1 partly cloudy, 2 cloudy, 3 fog, 4 drizzle, 5 rain, 6 snow, 7 storm
         public static void Weather(Graphics g, RectangleF r, int kind, bool day, Color ink)
         {
-            Color sun = Color.FromArgb(253, 200, 48), moon = Color.FromArgb(226, 232, 255);
-            bool darkInk = ink.GetBrightness() < 0.5f;   // light theme: grey clouds, not black ones
-            Color cloud = darkInk ? Color.FromArgb(240, 156, 168, 186) : Color.FromArgb(235, ink);
-            Color cloudBack = darkInk ? Color.FromArgb(170, 200, 208, 220) : Color.FromArgb(150, ink);
-            if (darkInk) moon = Color.FromArgb(120, 130, 160);
+            // one colour, the ink, like every other icon on the bar (no yellow suns or blue rain)
+            Color sun = Color.FromArgb(235, ink), moon = Color.FromArgb(225, ink);
+            Color cloud = Color.FromArgb(235, ink);
+            Color cloudBack = Color.FromArgb(120, ink);
             float s = Math.Min(r.Width, r.Height);
             float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
             if (kind == 0)
@@ -1166,8 +1165,8 @@ namespace StayBar
             }
             if (kind == 1)
             {
-                if (day) Sun(g, cx + s * 0.14f, cy - s * 0.14f, s * 0.3f, sun);
-                else Moon(g, cx + s * 0.16f, cy - s * 0.16f, s * 0.24f, moon);
+                if (day) Sun(g, cx + s * 0.14f, cy - s * 0.14f, s * 0.3f, Color.FromArgb(130, ink));
+                else Moon(g, cx + s * 0.16f, cy - s * 0.16f, s * 0.24f, Color.FromArgb(130, ink));
                 Cloud(g, cx - s * 0.06f, cy + s * 0.1f, s * 0.7f, cloud);
                 return;
             }
@@ -1188,7 +1187,7 @@ namespace StayBar
             float baseY = cy + s * 0.22f;
             if (kind == 4 || kind == 5)
             {
-                Color drop = Color.FromArgb(96, 180, 255);
+                Color drop = Color.FromArgb(200, ink);
                 int n = kind == 4 ? 2 : 3;
                 using (var pen = new Pen(drop, Math.Max(1.4f, s * 0.07f)))
                 {
@@ -1202,7 +1201,7 @@ namespace StayBar
             }
             else if (kind == 6)
             {
-                using (var b = new SolidBrush(Color.FromArgb(235, 240, 255)))
+                using (var b = new SolidBrush(Color.FromArgb(220, ink)))
                     for (int i = 0; i < 3; i++)
                     {
                         float x = cx - s * 0.2f + i * s * 0.2f, y = baseY + (i % 2) * s * 0.1f, d = s * 0.1f;

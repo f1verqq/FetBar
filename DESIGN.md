@@ -94,4 +94,10 @@ Every label is what a person wants, in their words: "Hide the bar until I point 
 - [ ] A control never squeezes its label: wide choices go under the label (`Row` stacks them), and no page scrolls sideways
 - [ ] One primary button per screen; repeated actions are quiet
 - [ ] Lists you rearrange are shown as the thing itself (the Widgets page's `LayoutBoard`: lanes of chips you drag), not rows of arrow buttons
-- [ ] The gallery groups by category: each category has its own colour and icon (`GalleryForm.Hue` / `IconOf`); the widget glows softly in it
+- [ ] The gallery groups by category with a quiet icon per category (`GalleryForm.IconOf`); widgets lie on the glass with no tile and no glow
+- [ ] Icons are one colour, the ink (weather, Start, notes, sun and moon included); colour only for state (on, warning, charging) and for content (album art, app icons)
+- [ ] No glows or halos behind things (`Viz.Halo` draws nothing); album art keeps only a faint wash of its own colour
+- [ ] One radius per level (ai-design-check `one-surface-radius`): every card-level surface in Settings is `Card.Radius` (12 px x scale); inside a rounded box the radius is the outer minus the padding
+- [ ] The default accent is a calm blue, not sky cyan (`no-neon-cyan`); cyan stays one of the choices
+- [ ] Text is never cut off to fit (`text-not-clipped`): descriptions wrap, gallery tiles are as wide as their name
+- [ ] No list strung on middle dots in captions (`no-middot-lists`): "Now in Room 12, until 16:55"; no exclamation marks in copy

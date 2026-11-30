@@ -141,7 +141,7 @@ namespace StayBar
         string Left()
         {
             TimeSpan t = Target - DateTime.Now;
-            if (t.TotalSeconds <= 0) return t.TotalDays > -1 ? "Today!" : "Done";
+            if (t.TotalSeconds <= 0) return t.TotalDays > -1 ? "Today" : "Done";
             if (t.TotalDays >= 2) return (int)Math.Ceiling(t.TotalDays - 0.0001) + " days";
             if (t.TotalHours >= 1) return (int)t.TotalHours + "h " + t.Minutes + "m";
             return t.Minutes + "m " + t.Seconds + "s";
@@ -415,7 +415,7 @@ namespace StayBar
             progress = -1;
             if (cur != null)
             {
-                caption = "Now" + (cur.Room.Length > 0 ? " · " + cur.Room : "") + " · until " + Fmt(cur.End);
+                caption = "Now" + (cur.Room.Length > 0 ? " in " + cur.Room : "") + ", until " + Fmt(cur.End);
                 title = cur.Title;
                 double len = (cur.End - cur.Start).TotalSeconds;
                 if (len > 0) progress = (float)Math.Max(0, Math.Min(1, (DateTime.Now.TimeOfDay - cur.Start).TotalSeconds / len));
@@ -426,7 +426,7 @@ namespace StayBar
                 TimeSpan in_ = at - DateTime.Now;
                 string when = in_.TotalMinutes < 60 ? "in " + Math.Max(1, (int)Math.Ceiling(in_.TotalMinutes)) + " min" :
                               at.Date == DateTime.Today ? "at " + Fmt(next.Start) : at.Date == DateTime.Today.AddDays(1) ? "tomorrow " + Fmt(next.Start) : at.ToString("ddd") + " " + Fmt(next.Start);
-                caption = "Next " + when + (next.Room.Length > 0 ? " · " + next.Room : "");
+                caption = "Next " + when + (next.Room.Length > 0 ? " in " + next.Room : "");
                 title = next.Title;
                 return;
             }

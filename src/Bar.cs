@@ -2527,15 +2527,7 @@ namespace StayBar
                 }
                 Theme.FillRound(g, inner, cellRad, p.Light ? Color.FromArgb(14, 0, 0, 0) : Color.FromArgb(14, 255, 255, 255));
             }
-            if (hv > 0.01f)
-            {
-                // hover: a light glass cell with a rim catching the light on top
-                Theme.FillRound(g, inner, cellRad, Color.FromArgb((int)(p.Hover.A * 1.4f * hv), p.Hover));
-                if (!p.Light)
-                    using (var lb = new LinearGradientBrush(new RectangleF(inner.X, inner.Y - 1, inner.Width, inner.Height + 2), Color.FromArgb((int)(46 * hv), 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
-                    using (var pen = new Pen(lb, 1f))
-                    using (GraphicsPath rp = Gfx.RoundPath(RectangleF.Inflate(inner, -0.5f, -0.5f), cellRad)) g.DrawPath(pen, rp);
-            }
+            // hover: no cell behind the icon; the icon itself grows and lifts (the magnify below)
 
             float scale = floating ? 1.1f : MagnifyScale(r);
             float ic = Math.Min(S(Config.IconSize) * scale, r.Height - S(8));
